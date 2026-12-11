@@ -1,16 +1,56 @@
+<div class="cover" align="center">
+
+<p class="cover-school">Sup de Vinci — Campus de Nantes<br/>Bachelor Développeur Web — 3e année (B3) — Projet d'étude 2026-2027</p>
+
 # Dossier technique d'architecture et de conception (DTAC) — Plateforme de trading
+
+<p class="cover-sub"><strong>Plateforme de trading, de copy trading et de bots construite sur MetaTrader 5</strong><br/>Version 1 — comptes de démonstration</p>
+
+<p class="cover-version">Version 1.1 — 11 décembre 2026<br/>Statut : relue et validée par l'équipe DEV, soumise à l'enseignant</p>
+
+<p class="cover-team"><strong>Rédaction :</strong> Sulayman Canteau, Product Owner<br/><strong>Équipe DEV :</strong> Sulayman Canteau, Lucas Molendi, Primaël Adjovi, Esther Kodo, Paul Desplanques<br/><strong>Équipe SRC (serveurs et réseau) :</strong> Yanick Mbaihingabe, Camelia Djenid, Mohamed Elemin, Mathis Tomassini</p>
+
+<p class="cover-note">Plateforme de démonstration — projet étudiant — aucun argent réel</p>
+
+</div>
+
+<div class="page-break"></div>
+
+## Fiche du document
 
 | | |
 | --- | --- |
+| Titre | Dossier technique d'architecture et de conception (DTAC) — Plateforme de trading |
+| Référence | DTAC-PT-V1 |
 | Projet | Projet d'étude B3 Développeur Web — Sup de Vinci Nantes (2026-2027) |
-| Produit | Plateforme de trading construite sur MetaTrader 5 : copy trading, analyse de compte, bots de trading |
-| Document | Dossier technique d'architecture et de conception (DTAC) |
-| Version | 1.0 — version relue par l'équipe DEV, soumise à l'enseignant (pull request n°2) |
+| Produit | Plateforme de trading construite sur MetaTrader 5 : trading, copy trading, analyse de compte, bots de trading. Nom de travail utilisé dans les maquettes : *Lumen Trade* (nom et logo inventés) |
+| Version | 1.1 |
 | Date | 11/12/2026 |
-| Rédaction | Sulayman Canteau (Product Owner) |
-| Équipe DEV | Sulayman Canteau, Lucas Molendi, Primaël Adjovi, Esther Kodo, Paul Desplanques |
-| Équipe SRC (serveurs, réseau) | Yanick Mbaihingabe, Camelia Djenid, Mohamed Elemin, Mathis Tomassini |
-| Dépôt | [SDV-B3-Dev-Projet-d-etude/Docs](https://github.com/SDV-B3-Dev-Projet-d-etude/Docs) |
+| Statut | Relue et validée par l'équipe DEV ; soumise à l'enseignant dans la pull request n°2 |
+| Rédaction | Sulayman Canteau (Product Owner), avec les contributions de l'équipe DEV (voir le suivi des contributions) |
+| Diffusion | Interne au projet : enseignant, jury, équipes DEV et SRC |
+| Dépôt | [SDV-B3-Dev-Projet-d-etude/Docs](https://github.com/SDV-B3-Dev-Projet-d-etude/Docs), fichier `DTAC.md` ; version PDF générée à chaque version |
+| Langue | Documentation en français ; noms techniques (classes, tables, routes, code) en anglais |
+
+### Liste de diffusion
+
+| Destinataire | Rôle dans le projet | Usage du document |
+| --- | --- | --- |
+| Enseignant référent | Encadrant du projet d'étude | Relecture et validation (pull request n°2) |
+| Jury de soutenance | Évaluation | Lecture avant la soutenance |
+| Équipe DEV | Conception et développement de l'application | Référence pendant le développement |
+| Équipe SRC | Serveurs, réseau, serveur MT5 | Ce qu'elle doit héberger, ouvrir et superviser (sections 4.4, 5 et 6) |
+
+### Validation
+
+| Rôle | Nom | Date | Décision |
+| --- | --- | --- | --- |
+| Rédacteur, Product Owner | Sulayman Canteau | 11/12/2026 | Rédigé |
+| Relecture des séquences et des risques | Lucas Molendi | 11/12/2026 | Validé |
+| Relecture des cas d'utilisation détaillés | Primaël Adjovi, Esther Kodo | 11/12/2026 | Validé |
+| Relecture du déploiement et de l'API | Paul Desplanques | 11/12/2026 | Validé |
+| Équipe DEV (revue collective) | Toute l'équipe | 11/12/2026 | Validé |
+| Enseignant référent | — | — | En attente |
 
 ## Historique des versions
 
@@ -25,6 +65,7 @@
 | 0.7 | 11/12/2026 | Sulayman Canteau | Maquettes Figma des 5 écrans clés (section 3.5, dossier `maquettes/`) |
 | 0.8 | 11/12/2026 | Sulayman Canteau | Cas détaillés validés par Esther Kodo et Primaël Adjovi ; routes de dépôt et de retrait signalées comme hors OpenAPI V1 |
 | 1.0 | 11/12/2026 | Équipe DEV | Version relue et validée par l'équipe : ORM TypeORM, navigateur Chrome, profil fournisseur publié seulement avec des statistiques, matrice des risques validée par Lucas Molendi, maquettes validées |
+| 1.1 | 11/12/2026 | Sulayman Canteau | Partie introductive complète : page de garde, fiche du document, diffusion et validation, sommaire détaillé, contexte, organisation et objectifs mesurables, périmètre inclus et exclu, hypothèses, glossaire métier, technique et des sigles, documents de référence et normes |
 
 ## Suivi des contributions
 
@@ -42,15 +83,53 @@ Toutes les parties sont rédigées et relues par l'équipe DEV. Seule la procéd
 
 ## Sommaire
 
-1. [Introduction](#1-introduction)
-2. [Besoins et exigences](#2-besoins-et-exigences)
-3. [Conception fonctionnelle](#3-conception-fonctionnelle)
-4. [Conception technique](#4-conception-technique)
-5. [Infrastructure et déploiement](#5-infrastructure-et-déploiement)
-6. [Sécurité](#6-sécurité)
-7. [Qualité et maintenance](#7-qualité-et-maintenance)
-8. [Risques et points ouverts](#8-risques-et-points-ouverts)
-9. [Annexes](#9-annexes)
+- [1. Introduction](#1-introduction)
+   - [1.1 Objet du document](#11-objet-du-document)
+   - [1.2 Contexte et objectifs](#12-contexte-et-objectifs)
+   - [1.3 Périmètre](#13-périmètre)
+   - [1.4 Glossaire](#14-glossaire)
+   - [1.5 Documents de référence](#15-documents-de-référence)
+- [2. Besoins et exigences](#2-besoins-et-exigences)
+   - [2.1 Exigences fonctionnelles](#21-exigences-fonctionnelles)
+   - [2.2 Exigences non fonctionnelles](#22-exigences-non-fonctionnelles)
+   - [2.3 Contraintes](#23-contraintes)
+- [3. Conception fonctionnelle](#3-conception-fonctionnelle)
+   - [3.1 Acteurs et cas d'utilisation](#31-acteurs-et-cas-dutilisation)
+   - [3.2 Cas d'utilisation détaillés](#32-cas-dutilisation-détaillés)
+   - [3.3 Diagrammes de séquence](#33-diagrammes-de-séquence)
+   - [3.4 Activités et cycle de vie d'une copie ou d'un bot](#34-activités-et-cycle-de-vie-dune-copie-ou-dun-bot)
+   - [3.5 Écrans et maquettes](#35-écrans-et-maquettes)
+- [4. Conception technique](#4-conception-technique)
+   - [4.1 Architecture applicative](#41-architecture-applicative)
+   - [4.2 Schéma C4 : contexte et conteneurs](#42-schéma-c4--contexte-et-conteneurs)
+   - [4.3 Composants applicatifs](#43-composants-applicatifs)
+   - [4.4 Communications entre composants](#44-communications-entre-composants)
+   - [4.5 API REST et temps réel](#45-api-rest-et-temps-réel)
+   - [4.6 Modèle objet](#46-modèle-objet)
+   - [4.7 Modèle de données](#47-modèle-de-données)
+   - [4.8 Choix technologiques](#48-choix-technologiques)
+   - [4.9 Décisions d'architecture](#49-décisions-darchitecture)
+- [5. Infrastructure et déploiement](#5-infrastructure-et-déploiement)
+   - [5.1 Diagramme de déploiement](#51-diagramme-de-déploiement)
+   - [5.2 Environnements](#52-environnements)
+   - [5.3 Pipeline CI/CD](#53-pipeline-cicd)
+   - [5.4 Supervision, journaux et sauvegardes](#54-supervision-journaux-et-sauvegardes)
+- [6. Sécurité](#6-sécurité)
+   - [6.1 Authentification et autorisations](#61-authentification-et-autorisations)
+   - [6.2 Matrice des droits](#62-matrice-des-droits)
+   - [6.3 Protection des données et secrets](#63-protection-des-données-et-secrets)
+   - [6.4 RGPD](#64-rgpd)
+   - [6.5 Analyse des risques OWASP Top 10](#65-analyse-des-risques-owasp-top-10)
+- [7. Qualité et maintenance](#7-qualité-et-maintenance)
+   - [7.1 Stratégie de tests](#71-stratégie-de-tests)
+   - [7.2 Cahier de recette](#72-cahier-de-recette)
+   - [7.3 Conventions de code](#73-conventions-de-code)
+   - [7.4 Gestion de versions et revues de code](#74-gestion-de-versions-et-revues-de-code)
+   - [7.5 Installation et mise à jour](#75-installation-et-mise-à-jour)
+- [8. Risques et points ouverts](#8-risques-et-points-ouverts)
+   - [8.1 Matrice des risques du projet](#81-matrice-des-risques-du-projet)
+   - [8.2 Points ouverts](#82-points-ouverts)
+- [9. Annexes](#9-annexes)
 
 ---
 
@@ -60,89 +139,250 @@ Toutes les parties sont rédigées et relues par l'équipe DEV. Seule la procéd
 
 Le cahier des charges dit **quoi** construire ; ce dossier dit **comment** l'équipe DEV le construit : conception fonctionnelle, architecture, données, API, déploiement, sécurité, qualité et risques. Il ne recopie pas les exigences : il y renvoie par leur identifiant (AUTH-01, TRD-03, CPY-05…).
 
-Lecteurs : l'enseignant et le jury, l'équipe DEV (référence pendant le développement) et l'équipe SRC (ce qu'elle doit héberger et ouvrir).
+Il sert de référence unique pendant le développement : une décision de conception qui n'y figure pas n'est pas prise. Toute modification passe par une pull request relue par l'équipe et donne lieu à une nouvelle ligne dans l'historique des versions.
+
+| Lecteur | Ce qu'il y cherche | Parties utiles |
+| --- | --- | --- |
+| Enseignant, jury | La démarche de conception et sa cohérence avec le cahier des charges | 1, 2, 3, 4, 8 |
+| Équipe DEV | Comment développer chaque fonctionnalité : écrans, API, classes, tables, séquences, règles | 3, 4, 7 |
+| Équipe SRC | Ce qu'il faut héberger, ouvrir et superviser : conteneurs, ports, flux, variables, sauvegardes | 4.4, 5, 6 |
+
+**Conventions de lecture**
+
+- Les identifiants entre parenthèses (AUTH-01, CPY-05, S3, R07…) renvoient aux exigences du cahier des charges, aux scénarios S1 à S6 et aux tests de recette R01 à R12.
+- Ce qui ne concerne que le produit complet en argent réel est marqué **«complet»** et dessiné en blanc pointillé dans les diagrammes ; le reste est la V1, en bleu.
+- Les encadrés **En attente** signalent ce qui dépend d'un élément pas encore disponible.
+- Le texte est en français ; les noms techniques (classes, attributs, tables, routes, variables) sont en anglais, comme dans le code.
 
 ### 1.2 Contexte et objectifs
 
-Le projet vise, à terme, à créer un **broker** : une société qui ouvre des comptes de trading à ses clients et transmet leurs ordres au marché. Il est mené par deux équipes : l'équipe **DEV** développe l'application, l'équipe **SRC** fournit les serveurs, le réseau et le serveur MetaTrader 5.
+#### 1.2.1 Contexte
 
-La **V1** est la première livraison, présentée en soutenance. Elle fonctionne **uniquement en comptes démo** : les prix sont réels, l'argent est fictif. Ses objectifs :
+Le projet crée une plateforme de trading en ligne sur le modèle des plateformes de courtiers comme Vantage : les clients tradent eux-mêmes (forex, or, indices, crypto), copient automatiquement des traders expérimentés, analysent leurs comptes et confient un compte à des bots. Le nom et le logo de la plateforme sont inventés ; aucun élément d'un courtier existant n'est repris.
 
-- permettre à un trader de s'inscrire avec une double authentification, d'ouvrir des comptes démo et de trader l'or (XAUUSD) en temps réel ;
-- lui donner une **analyse** claire de ses comptes (courbe d'équité, drawdown, taux de réussite, profit factor) ;
-- lui permettre de **copier** un autre trader (copy trading) ou de confier un compte à un **bot** de trading ;
-- donner à l'administrateur un back-office pour suivre et suspendre ;
-- poser une architecture qui accueillera le produit complet en argent réel sans être réécrite.
+À terme, le but est de créer un **broker** : une société qui ouvre des comptes de trading à ses clients et transmet leurs ordres au marché. En argent réel, c'est une activité réglementée (agrément de prestataire de services d'investissement, règles ESMA, anti-blanchiment). Le projet commence donc par une **V1 en comptes démo** : les prix sont réels, l'argent est fictif, et aucun agrément n'est nécessaire.
+
+Le moteur de trading est **MetaTrader 5**, le logiciel utilisé par la plupart des brokers : il tient les comptes et les soldes et exécute les ordres. MT4 a été écarté le 6 novembre 2026, car sa licence serveur n'est plus vendue aux nouveaux brokers. La plateforme développée par l'équipe DEV ajoute autour de MT5 ce qu'il ne fait pas : l'inscription sécurisée, l'interface web, la copie entre comptes, l'analyse, les bots, les notifications et le back-office.
+
+#### 1.2.2 Organisation du projet
+
+Deux équipes travaillent en parallèle, chacune avec son cahier des charges ; un cahier commun fixe la vision et les règles partagées. Un point d'avancement hebdomadaire réunit un référent de chaque équipe, et le travail est suivi dans un Jira commun.
+
+| Équipe | Responsabilité | Livre à l'autre équipe |
+| --- | --- | --- |
+| **DEV** (5 personnes) | Application web, services, API, pont vers MT5, copy trading, analyse, bots | Images Docker, `docker-compose.yml`, migrations, export du realm Keycloak, `.env.example`, routes `/health` et `/metrics`, liste des ports et des flux |
+| **SRC** (4 personnes) | Réseau, pare-feu, VPN, serveurs, serveur MT5, hébergement, supervision, sauvegardes | Serveur MT5 et identifiants API Manager, Keycloak, PostgreSQL et Redis, environnements de recette et de démonstration, secrets injectés |
+
+| Membre de l'équipe DEV | Rôle dans ce dossier |
+| --- | --- |
+| Sulayman Canteau | Product Owner ; rédaction du DTAC, maquettes, modèle objet et données |
+| Lucas Molendi | Diagrammes de séquence, matrice des risques, relecture du modèle |
+| Primaël Adjovi | Cas d'utilisation détaillés (analyse de compte) |
+| Esther Kodo | Cas d'utilisation détaillés (inscription, profil fournisseur, suspension) |
+| Paul Desplanques | Diagramme de déploiement, contrat d'API OpenAPI |
+
+#### 1.2.3 Objectifs de la V1
+
+La V1 est la première livraison, présentée en soutenance. Chaque objectif a un critère mesurable, vérifié par un test du [cahier de recette](#72-cahier-de-recette).
+
+| N° | Objectif | Critère de réussite | Recette |
+| --- | --- | --- | --- |
+| O1 | Un visiteur s'inscrit en HTTPS avec double authentification, ouvre un compte démo et trade l'or (XAUUSD) | Inscription, TOTP, compte à 10 000 € et ordre exécuté en moins de 1 s | R01 |
+| O2 | Le trader voit les prix et son résultat en temps réel | Prix et P&L mis à jour en moins de 1 s, sans recharger la page | R02 |
+| O3 | Le trader copie un fournisseur de stratégie | Ouverture et clôture répliquées en moins de 1 s | R03 |
+| O4 | Le trader analyse ses comptes | Courbe d'équité, drawdown, taux de réussite et profit factor justes sur un jeu de trades connu | R04 |
+| O5 | Le trader confie un compte à un bot, qui reste sous contrôle | Le bot passe des ordres et s'arrête seul à sa perte maximale journalière | R05 |
+| O6 | L'administrateur suit la plateforme et suspend un compte, une copie ou un bot | Suspension appliquée sur MT5, copies et bots arrêtés, trace dans l'audit | R09 |
+| O7 | La plateforme tient la charge et les pannes | 50 utilisateurs, 10 bots et 20 copies sans erreur ; reprise en moins d'une minute | R06, R10, R11 |
+| O8 | La qualité est prouvée | API documentée, CI verte, aucun ordre en double, accessibilité AA du terminal | R07, R08, R12 |
+| O9 | L'architecture accueille le produit complet en argent réel sans être réécrite | Classes et tables «complet» déjà prévues dans le modèle, accès à MT5 par l'interface unique `Mt5Gateway` (sections 4.6 et 4.7) | Revue de conception |
+
+Le projet a aussi des objectifs de formation : mener une conception complète (UML, Merise, C4, API), travailler en équipe avec des revues de code et un suivi Agile dans Jira, et coordonner deux équipes par des livrables d'interface clairs.
+
+#### 1.2.4 Planning
+
+La V1 se fait en quatre phases communes aux deux équipes ; chacune démarre quand la précédente est validée par les deux référents. Les dates restent à fixer avec l'équipe SRC (point ouvert, section 8.2).
+
+| Phase | Contenu côté DEV | Ce dossier |
+| --- | --- | --- |
+| 1. Cadrage | Cahiers des charges validés, choix des outils, dépôt et CI en place, accès MT5 de test | Rédigé et validé (v1.0) |
+| 2. Fondations | Keycloak branché, comptes démo, flux de prix, trading | Sert de référence |
+| 3. Fonctionnalités | Analyse de compte, copy trading, bots, back-office, notifications | Sert de référence |
+| 4. Recette et soutenance | Tests de charge, de panne et de recette, documentation, démonstration | Cahier de recette (7.2) |
+
+Après la V1, le produit complet est livré en cinq lots : identité et comptes réels, argent, copy trading réel, conformité et production, applications mobiles.
 
 ### 1.3 Périmètre
 
-| | Inclus | Exclu |
+#### 1.3.1 Ce qui est inclus dans la V1
+
+| Module | Inclus en V1 (comptes démo) | Exigences |
 | --- | --- | --- |
-| **V1 démo** | Inscription et TOTP, comptes démo MT5 (5 maximum), ordres au marché, limite et stop, prix en temps réel, analyse de compte, copy trading entre comptes démo avec commission simulée, catalogue de bots internes, notifications, back-office (utilisateurs, symboles, suspensions, audit) | Argent réel, KYC, paiements, agrément réglementaire, applications mobiles |
-| **«complet» Produit complet** | Comptes réels, KYC et questionnaire d'adéquation, dépôts et retraits, mandat et commissions versées, contrôle de risque, conformité, applications mobiles (livrés en 5 lots après la V1) | — |
-| **Hors de ce dossier** | — | Installation des serveurs, du réseau, du pare-feu et du serveur MT5 (équipe SRC, voir son cahier des charges) ; démarches réglementaires |
+| Authentification | Inscription par e-mail via Keycloak, TOTP obligatoire, rôles, blocage après 5 échecs, suppression du compte | AUTH-01 à 05 |
+| Comptes | Jusqu'à 5 comptes démo MT5 à 10 000 €, solde réinitialisable, leviers 30:1 (forex majeur) et 20:1 (or), historique et export CSV | CPT-01 à 03 |
+| Trading | Ordres au marché, limite et stop, SL/TP, clôture totale ou partielle, marge et P&L en temps réel, stop-out, graphique | TRD-01 à 04, TRD-06 |
+| Prix | XAUUSD en temps réel par WebSocket, même prix pour tous, bougies M1 à MN, marché fermé signalé | PRX-03 à 08 |
+| Copy trading | Profil fournisseur, catalogue, copie proportionnelle ou en lot fixe, perte maximale, commission simulée | CPY-01 à 07 |
+| Analyse de compte | Tableau de bord, courbe d'équité, drawdown, taux de réussite, profit factor, comparaison de comptes | ANA-01 à 05 |
+| Bots | Catalogue d'au moins 2 bots internes, paramètres, perte maximale journalière, journal, redémarrage | BOT-01 à 06 |
+| Notifications | In-app et e-mail : ordre exécuté, marge, nouvel appareil, copie ou bot arrêté ; préférences | NOT-01, NOT-02 |
+| Back-office | Utilisateurs, symboles, spreads, leviers, suspensions, journal d'audit | DEV-BO-01 |
+| Information | Mention « Plateforme de démonstration — projet étudiant — aucun argent réel » sur chaque page | — |
 
-Tout ce qui ne concerne que le produit complet est marqué **«complet»** dans le texte et dessiné en blanc pointillé dans les diagrammes ; le reste est la V1, en bleu.
+#### 1.3.2 Ce qui est prévu pour le produit complet «complet»
 
-### 1.4 Documents de référence
+Ces fonctions sont **conçues** dans ce dossier (classes, tables, séquences) pour que la V1 n'ait pas à être réécrite, mais **pas développées** en V1 :
 
-| Document | Rôle pour ce dossier |
-| --- | --- |
-| [Cahier des charges — Développement](cahiers-des-charges/Cahier_des_charges_Developpement.pdf) | Exigences, architecture cible, API, écrans, scénarios S1 à S6, déploiement, critères d'acceptation |
-| [Cahier des charges — Réseau et infrastructure](cahiers-des-charges/Cahier_des_charges_Reseau_Infrastructure.pdf) | Zones, adressage, matrice des flux, supervision, sauvegardes (équipe SRC) |
-| [Cahier des charges commun](cahiers-des-charges/Cahier_des_charges_commun.pdf) | Vision, acteurs, organisation des deux équipes, planning |
-| [Diagrammes UML](README.md#diagrammes-uml-mermaid) | Cas d'utilisation, activités, états, séquences, classes, MCD, MLD, déploiement |
-| [Contrat d'API — OpenAPI 3.1](api/openapi.yaml) | Routes, schémas, codes d'erreur, canal WebSocket |
-| OWASP Top 10 (2021), RFC 9457, RGPD | Sécurité, format des erreurs, données personnelles |
+- comptes réels en EUR ou USD, KYC, questionnaire d'adéquation, filtrage des sanctions et des PPE ;
+- dépôts et retraits par carte et SEPA, avec double validation des retraits ;
+- mandat de copie signé et commission versée chaque mois (high-water mark) ;
+- contrôle de risque avant envoi des ordres, limites d'exposition, journal d'audit inaltérable 5 ans, relevés mensuels ;
+- applications mobiles iOS et Android, notifications push.
 
-### 1.5 Glossaire
+#### 1.3.3 Ce qui est exclu
+
+| Exclu | Raison | Qui s'en charge |
+| --- | --- | --- |
+| Argent réel, paiements, KYC en V1 | Activité réglementée, hors du cadre d'un projet étudiant | Produit complet, après avis d'un avocat spécialisé |
+| Agrément de prestataire de services d'investissement, démarches ACPR et AMF | Démarche juridique, pas de conception logicielle | Hors projet |
+| Installation des serveurs, du réseau, du pare-feu, du VPN et du serveur MT5 | Responsabilité de l'autre équipe | Équipe SRC (son cahier des charges) |
+| Applications mobiles natives en V1 | Le web responsive couvre la V1 | Produit complet, lot 5 |
+| Autres navigateurs que Google Chrome | Décision de l'équipe du 11/12/2026 | — |
+| Bots écrits ou importés par les utilisateurs | La V1 ne propose que les bots du catalogue interne | — |
+| Symboles autres que XAUUSD en V1 | Un seul symbole suffit à démontrer la chaîne complète | Produit complet |
+
+#### 1.3.4 Hypothèses et dépendances
+
+- L'équipe SRC fournit un serveur MT5 de démonstration et les identifiants de l'API Manager ; en attendant, l'équipe DEV développe sur MetaApi et sur un faux MT5 (`FakeMt5Gateway`).
+- Le serveur MT5 reste la source de vérité des soldes et des positions : aucune opération n'est validée tant qu'elle n'y est pas écrite.
+- L'hébergement est le réseau de l'école (hyperviseur Hyper-V administré par l'équipe SRC), sans budget : les outils retenus sont gratuits ou open source.
+- Les dates des phases sont fixées avec l'équipe SRC ; les points encore ouverts sont listés en 8.2.
+
+### 1.4 Glossaire
+
+#### 1.4.1 Termes métier
 
 | Terme | Définition |
 | --- | --- |
-| Broker | Intermédiaire qui ouvre des comptes de trading à ses clients et exécute leurs ordres |
-| MetaTrader 5 (MT5) | Logiciel de trading utilisé par les brokers : il tient les comptes, les soldes et exécute les ordres |
-| API Manager | Bibliothèque Windows de MT5 qui permet à un programme de piloter le serveur (créer des comptes, passer des ordres) |
-| MetaApi | Service en ligne qui donne accès à des comptes MT5 de démonstration ; utilisé en développement |
-| Pont MT5 (mt5-gateway) | Notre service .NET, seul composant autorisé à parler au serveur MT5 |
+| Appel de marge, stop-out | Alerte quand le niveau de marge baisse ; clôture forcée des positions quand il devient trop bas (50 % de la marge requise selon l'ESMA) |
+| Bot de trading | Programme qui passe des ordres selon une stratégie, avec une perte maximale journalière |
+| Broker (courtier) | Intermédiaire qui ouvre des comptes de trading à ses clients et exécute leurs ordres |
+| Commission simulée | En V1, commission du fournisseur calculée et affichée mais jamais versée |
 | Compte démo / réel | Compte avec argent fictif (V1) ou argent réel («complet») |
-| XAUUSD | Cours de l'once d'or en dollars, symbole proposé en V1 |
-| Ordre au marché / limite / stop | Exécution immédiate / à un prix plus favorable / au franchissement d'un prix |
-| SL, TP | Stop Loss (clôture automatique à perte) et Take Profit (clôture automatique à gain) |
-| Trailing stop | Stop Loss qui suit le prix quand il évolue favorablement |
-| Position, deal | Position : exposition ouverte sur un symbole ; deal : opération exécutée par MT5 |
-| Lot, volume | Unité de taille d'un ordre |
-| Levier | Multiplicateur de l'exposition par rapport à la marge : 30:1 sur le forex majeur, 20:1 sur l'or |
-| Marge, niveau de marge | Somme bloquée pour tenir les positions ; rapport entre l'équité et la marge utilisée |
-| Appel de marge, stop-out | Alerte quand le niveau de marge baisse ; clôture forcée des positions quand il devient trop bas |
-| Équité, P&L | Équité : solde + résultat des positions ouvertes ; P&L : profit and loss, gain ou perte |
-| Drawdown maximal | Plus forte baisse de l'équité depuis un sommet |
-| Profit factor, taux de réussite | Gains bruts divisés par pertes brutes ; part des positions gagnantes |
 | Copy trading | Réplication automatique des ordres d'un trader (fournisseur) sur le compte d'un autre (copieur) |
+| Copie proportionnelle / lot fixe | Volume copié en proportion du capital du copieur / volume fixe choisi par le copieur |
+| Drawdown maximal | Plus forte baisse de l'équité depuis un sommet |
+| Équité | Solde + résultat des positions ouvertes |
 | Fournisseur, copieur | Trader qui publie son compte pour être copié ; trader qui le copie |
 | High-water mark | Plus haut d'équité déjà commissionné : le fournisseur n'est payé que sur les nouveaux gains |
-| Bot de trading | Programme qui passe des ordres selon une stratégie, avec une perte maximale journalière |
-| KYC | Know Your Customer : vérification de l'identité du client «complet» |
-| PPE | Personne politiquement exposée, contrôlée lors du KYC |
+| Levier | Multiplicateur de l'exposition par rapport à la marge : 30:1 sur le forex majeur, 20:1 sur l'or |
+| Lot, volume | Unité de taille d'un ordre |
+| Mandat de copie | Contrat signé par lequel le copieur autorise la copie sur un compte réel «complet» |
+| Marge, niveau de marge | Somme bloquée pour tenir les positions ; rapport entre l'équité et la marge utilisée |
+| Ordre au marché / limite / stop | Exécution immédiate / à un prix plus favorable / au franchissement d'un prix |
+| Perte maximale | Seuil de perte au-delà duquel une copie ou un bot est arrêté automatiquement |
+| Position, deal | Position : exposition ouverte sur un symbole ; deal : opération exécutée par MT5 |
+| Profit factor | Gains bruts divisés par pertes brutes |
 | Questionnaire d'adéquation | Questionnaire qui vérifie que le produit convient au client «complet» |
-| ESMA | Autorité européenne des marchés financiers, qui fixe les leviers maximaux |
-| PSP | Prestataire de services de paiement «complet» |
-| OIDC, PKCE | Protocole de connexion standard ; extension qui protège l'échange du code de connexion |
-| TOTP | Code à usage unique généré toutes les 30 secondes par une application d'authentification |
-| Jeton (JWT) | Preuve d'identité signée, envoyée à chaque requête |
-| Idempotence | Une requête rejouée produit le même résultat qu'une seule : un double clic ne crée pas deux positions |
-| WebSocket (WSS) | Connexion permanente qui pousse les prix et les mises à jour vers le navigateur |
-| Redis Streams | Journal d'événements de Redis, utilisé entre les services |
-| Hypertable | Table TimescaleDB découpée par période, optimisée pour les séries temporelles |
-| DMZ, VLAN, VPN | Zone réseau exposée à Internet ; réseau virtuel séparé ; accès chiffré au réseau interne |
-| Reverse proxy | Serveur frontal (Nginx) qui reçoit le trafic d'Internet et le transmet à l'application |
-| CI/CD | Intégration et déploiement continus : tests et livraison automatiques à chaque modification |
-| p95 | 95e centile : 95 % des mesures sont sous ce seuil |
-| RFC 9457 | Format standard des réponses d'erreur d'une API (`application/problem+json`) |
-| OpenAPI | Format standard de description d'une API REST |
-| MCD, MLD | Modèle conceptuel et modèle logique de données (méthode Merise) |
-| DEV, SRC, PO | Équipe développement ; équipe serveurs et réseau ; Product Owner |
+| Spread | Écart entre le prix d'achat et le prix de vente |
+| Stop Loss, Take Profit | Clôture automatique à perte ; clôture automatique à gain |
+| Taux de réussite | Part des positions clôturées gagnantes |
+| Trailing stop | Stop Loss qui suit le prix quand il évolue favorablement |
+| XAUUSD | Cours de l'once d'or en dollars, symbole proposé en V1 |
 
----
+#### 1.4.2 Termes techniques
+
+| Terme | Définition |
+| --- | --- |
+| API Manager | Bibliothèque Windows de MT5 qui permet à un programme de piloter le serveur (créer des comptes, passer des ordres) |
+| Hypertable | Table TimescaleDB découpée par période, optimisée pour les séries temporelles |
+| Idempotence | Une requête rejouée produit le même résultat qu'une seule : un double clic ne crée pas deux positions |
+| Jeton (JWT) | Preuve d'identité signée, envoyée à chaque requête |
+| MetaApi | Service en ligne qui donne accès à des comptes MT5 de démonstration ; utilisé en développement |
+| MetaTrader 5 (MT5) | Logiciel de trading utilisé par les brokers : il tient les comptes, les soldes et exécute les ordres |
+| OpenAPI | Format standard de description d'une API REST |
+| Pont MT5 (mt5-gateway) | Notre service .NET, seul composant autorisé à parler au serveur MT5, derrière l'interface `Mt5Gateway` |
+| Realm Keycloak | Espace de configuration de Keycloak : utilisateurs, rôles, clients, règles de connexion |
+| Redis Streams | Journal d'événements de Redis, utilisé entre les services |
+| Reverse proxy | Serveur frontal (Nginx) qui reçoit le trafic d'Internet et le transmet à l'application |
+| WebSocket | Connexion permanente qui pousse les prix et les mises à jour vers le navigateur |
+| p95 | 95e centile : 95 % des mesures sont sous ce seuil |
+
+#### 1.4.3 Sigles et abréviations
+
+| Sigle | Signification |
+| --- | --- |
+| ACPR | Autorité de contrôle prudentiel et de résolution (agrément des prestataires financiers) |
+| AMF | Autorité des marchés financiers |
+| API | Application Programming Interface : interface entre deux programmes |
+| C4 | Modèle de schémas d'architecture en 4 niveaux : contexte, conteneurs, composants, code |
+| CFD | Contract for Difference : contrat financier sur la variation d'un prix |
+| CI/CD | Intégration et déploiement continus : tests et livraison automatiques à chaque modification |
+| CSV | Fichier de données tabulaires séparées par des virgules |
+| DEV, SRC | Équipe développement ; équipe serveurs et réseau |
+| DMZ | Zone réseau exposée à Internet, séparée du réseau interne |
+| DORA | Règlement européen sur la résilience opérationnelle numérique du secteur financier |
+| DTAC | Dossier technique d'architecture et de conception (ce document) |
+| DTO | Data Transfer Object : objet qui décrit les données d'une requête ou d'une réponse |
+| ESMA | Autorité européenne des marchés financiers, qui fixe notamment les leviers maximaux |
+| HSTS | HTTP Strict Transport Security : impose HTTPS au navigateur |
+| HTTPS, TLS | HTTP chiffré ; protocole de chiffrement utilisé (TLS 1.2 minimum) |
+| JWT | JSON Web Token |
+| KYC | Know Your Customer : vérification de l'identité du client «complet» |
+| MCD, MLD | Modèle conceptuel et modèle logique de données (méthode Merise) |
+| MT5 | MetaTrader 5 |
+| OIDC | OpenID Connect : protocole standard de connexion |
+| ORM | Object-Relational Mapping : bibliothèque qui relie les classes aux tables (TypeORM) |
+| OWASP | Open Worldwide Application Security Project : référentiel de sécurité des applications web |
+| P&L | Profit and Loss : gain ou perte |
+| PKCE | Proof Key for Code Exchange : extension qui protège l'échange du code de connexion |
+| PO | Product Owner |
+| PPE | Personne politiquement exposée, contrôlée lors du KYC |
+| PSP | Prestataire de services de paiement «complet» |
+| RGPD | Règlement général sur la protection des données |
+| SEPA | Espace unique de paiement en euros (virements) «complet» |
+| SL, TP | Stop Loss, Take Profit |
+| TOTP | Time-based One-Time Password : code à usage unique généré toutes les 30 secondes |
+| UML | Unified Modeling Language : notation des diagrammes de cas, séquences, classes, états |
+| VLAN, VPN | Réseau virtuel séparé ; accès chiffré au réseau interne |
+| VM | Machine virtuelle |
+| WAF | Web Application Firewall : pare-feu applicatif «complet» |
+| WSS | WebSocket sécurisé (chiffré par TLS) |
+
+### 1.5 Documents de référence
+
+#### 1.5.1 Documents du projet
+
+| Réf. | Document | Version, date | Rôle pour ce dossier |
+| --- | --- | --- | --- |
+| DR-01 | [Cahier des charges commun](cahiers-des-charges/Cahier_des_charges_commun.pdf) | 30/11/2026 | Vision, acteurs, périmètre par version, organisation des deux équipes, planning, critères d'acceptation |
+| DR-02 | [Cahier des charges — Développement](cahiers-des-charges/Cahier_des_charges_Developpement.pdf) | 30/11/2026 | Exigences identifiées et priorisées, architecture cible, API, écrans, scénarios S1 à S6, déploiement |
+| DR-03 | [Cahier des charges — Réseau et infrastructure](cahiers-des-charges/Cahier_des_charges_Reseau_Infrastructure.pdf) | 30/11/2026 | Zones, adressage, matrice des flux, supervision, sauvegardes (équipe SRC) |
+| DR-04 | [Contrat d'API — OpenAPI 3.1](api/openapi.yaml) | 1.1.1 | Routes, schémas, codes d'erreur, canal WebSocket |
+| DR-05 | [Diagrammes UML et Merise](README.md#diagrammes-uml-mermaid) | Dépôt, branche `revue` | Cas d'utilisation, activités, états, séquences, classes, MCD, MLD, déploiement |
+| DR-06 | [Dictionnaire de données](annexes/dictionnaire-de-donnees.md) et [script SQL](annexes/schema.sql) | 21 tables | Tables, colonnes, types, contraintes |
+| DR-07 | [Maquettes Figma](https://www.figma.com/design/Ct1kY8jBIe6XzHIAOYgca2) et [exports PNG](maquettes/README.md) | 5 écrans | Écrans clés de la V1 |
+| DR-08 | Jira commun du projet (tickets KAN) | — | Suivi des tâches et des sprints |
+
+#### 1.5.2 Normes et standards
+
+| Réf. | Norme ou standard | Usage dans ce dossier |
+| --- | --- | --- |
+| NR-01 | UML 2.5 (OMG) | Diagrammes de cas d'utilisation, d'activités, d'états, de séquence, de classes, de déploiement |
+| NR-02 | Méthode Merise | MCD et MLD |
+| NR-03 | Modèle C4 | Schémas de contexte et de conteneurs (4.2) |
+| NR-04 | OpenAPI Specification 3.1 | Description de l'API REST |
+| NR-05 | RFC 9457 — Problem Details for HTTP APIs | Format des réponses d'erreur (`application/problem+json`) |
+| NR-06 | RFC 6455 — WebSocket | Diffusion des prix et des mises à jour |
+| NR-07 | OpenID Connect Core 1.0, RFC 6749 (OAuth 2.0), RFC 7636 (PKCE) | Connexion par Keycloak |
+| NR-08 | RFC 6238 — TOTP | Double authentification |
+| NR-09 | RFC 8446 (TLS 1.3) et TLS 1.2 | Chiffrement des échanges |
+| NR-10 | OWASP Top 10 (2021) | Analyse des risques de sécurité (section 6) |
+| NR-11 | RGPD — règlement (UE) 2016/679 | Données personnelles (6.4) |
+| NR-12 | WCAG 2.1, niveau AA | Accessibilité (contraste, clavier) |
+| NR-13 | Règles de l'ESMA sur les CFD pour les clients particuliers | Leviers maximaux, stop-out à 50 %, protection contre le solde négatif |
+| NR-14 | Règlement (UE) 2022/2554 — DORA «complet» | Résilience informatique du produit complet |
+| NR-15 | Conventional Commits 1.0, Semantic Versioning 2.0 | Messages de commit et numéros de version (7.4) |
 
 ## 2. Besoins et exigences
 
