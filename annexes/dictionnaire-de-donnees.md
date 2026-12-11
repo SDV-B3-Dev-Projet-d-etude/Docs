@@ -29,7 +29,7 @@ Compte de trading MetaTrader 5 rattaché à un utilisateur (5 au maximum en dém
 | `groupe` | VARCHAR(64) | NN | Groupe MT5, qui fixe le levier (30:1 forex, 20:1 or) |
 | `devise` | CHAR(3) | NN<br>défaut 'EUR' | Devise du compte |
 | `solde_initial` | NUMERIC(18,2) | NN<br>défaut 10000.00 | 10 000 € en démo, sert à la réinitialisation |
-| `role` | VARCHAR(20) | NN<br>défaut 'trading'<br>valeurs : trading, fournisseur, copieur | Usage du compte : trading, fournisseur ou copieur |
+| `role` | VARCHAR(20) | NN<br>défaut 'standard'<br>valeurs : standard, copieur, fournisseur | Rôle du compte (`RoleCompte` du diagramme de classes) |
 | `pilote_par_bot` | BOOLEAN | NN<br>défaut false | Vrai si un bot passe les ordres (badge « bot ») |
 | `nom` | VARCHAR(50) | NN | Nom donné par le trader (champ name de l'OpenAPI) |
 | `statut` | VARCHAR(10) | NN<br>défaut 'active'<br>valeurs : active, archived, suspended | active, archived après réinitialisation, suspended par un administrateur |
@@ -48,6 +48,7 @@ Copie locale de l'historique MT5, pour l'analyse et l'export CSV. MT5 reste la s
 | `volume` | NUMERIC(12,2) | NN | Volume en lots |
 | `profit` | NUMERIC(18,2) |  | Résultat réalisé, renseigné à la clôture |
 | `origine` | VARCHAR(10) | NN<br>défaut 'manuel'<br>valeurs : manuel, copie, bot | manuel, copie ou bot |
+| `cle_idempotence` | VARCHAR(64) | UQ | Clé `Idempotency-Key` de l'ordre : un ordre rejoué ne crée pas une seconde opération |
 | `ouvert_le` | TIMESTAMPTZ | NN | Date d'ouverture |
 | `ferme_le` | TIMESTAMPTZ |  | Date de clôture, vide si la position est ouverte |
 | `account_id` | UUID | NN<br>UQ (account_id, ticket)<br>FK → `trading_accounts` | Compte concerné |
@@ -118,6 +119,8 @@ Copie d'un fournisseur par un compte copieur (CPY-02 à CPY-05).
 | `id` | UUID | PK | Identifiant |
 | `mode` | VARCHAR(20) | NN<br>valeurs : proportional, fixed_lot | proportional ou fixed_lot, comme l'OpenAPI |
 | `valeur` | NUMERIC(18,4) | NN | Ratio ou lot fixe selon le mode |
+| `stop_loss_pct` | NUMERIC(5,2) | valeur > 0 | Stop Loss appliqué aux positions copiées, en % |
+| `take_profit_pct` | NUMERIC(5,2) | valeur > 0 | Take Profit appliqué aux positions copiées, en % |
 | `perte_max` | NUMERIC(18,2) |  | Perte au-delà de laquelle la copie s'arrête |
 | `statut` | VARCHAR(20) | NN<br>défaut 'configured'<br>valeurs : configured, active, restarting, stopped_by_system, stopped | États du diagramme d'états-transitions |
 | `source_account_id` | UUID | NN<br>FK → `trading_accounts` | Compte du fournisseur |
@@ -136,6 +139,7 @@ Trace de chaque ordre répliqué ou refusé, avec sa latence (cible < 1 s).
 | `latence_ms` | INTEGER |  | Délai entre l'ordre source et l'ordre copié |
 | `statut` | VARCHAR(10) | NN<br>valeurs : execute, refuse | execute ou refuse |
 | `motif_refus` | VARCHAR(64) |  | Code métier du refus, ex. INSUFFICIENT_MARGIN |
+| `cle_idempotence` | VARCHAR(64) | NN<br>UQ | Clé envoyée au pont MT5 pour l'ordre copié |
 | `subscription_id` | UUID | NN<br>UQ (subscription_id, ticket_source)<br>FK → `copy_subscriptions` | Copie concernée |
 
 ## `bots`
@@ -176,6 +180,7 @@ Journal de chaque instance : signaux, ordres, résultats (BOT-05).
 | `signal` | VARCHAR(20) |  | Signal calculé (achat, vente, rien) |
 | `ordre` | JSONB |  | Ordre envoyé, au format JSON |
 | `resultat` | VARCHAR(64) |  | Résultat ou code de refus |
+| `cle_idempotence` | VARCHAR(64) |  | Clé de l'ordre envoyé par le bot |
 | `bot_instance_id` | UUID | NN<br>FK → `bot_instances` | Instance concernée |
 
 ## `notifications`
@@ -191,6 +196,8 @@ Notifications in-app et e-mail (NOT-01).
 | `lu` | BOOLEAN | NN<br>défaut false | Vrai une fois lue |
 | `created_at` | TIMESTAMPTZ | NN<br>défaut now() | Date d'envoi |
 | `user_id` | UUID | NN<br>FK → `users` | Destinataire |
+| `subscription_id` | UUID | FK → `copy_subscriptions` | Copie concernée, le cas échéant |
+| `bot_instance_id` | UUID | FK → `bot_instances` | Bot concerné, le cas échéant |
 
 ## `audit_log`
 
@@ -289,6 +296,7 @@ Commission mensuelle du fournisseur, calculée sur high-water mark (CPY-04, CPY-
 | `taux` | NUMERIC(5,4) | NN | Taux de commission |
 | `montant` | NUMERIC(18,2) | NN<br>défaut 0 | Montant dû |
 | `statut` | VARCHAR(10) | NN<br>valeurs : simulee, due, versee | simulee en démo, due ou versee |
+| `transaction_id` | UUID | UQ<br>FK → `transactions` | Transaction qui verse la commission |
 | `subscription_id` | UUID | NN<br>UQ (subscription_id, periode)<br>FK → `copy_subscriptions` | Copie concernée |
 
 ## `risk_limits` «complet»

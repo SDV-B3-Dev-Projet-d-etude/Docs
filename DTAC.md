@@ -5,7 +5,7 @@
 | Projet | Projet d'étude B3 Développeur Web — Sup de Vinci Nantes (2026-2027) |
 | Produit | Plateforme de trading construite sur MetaTrader 5 : copy trading, analyse de compte, bots de trading |
 | Document | Dossier technique d'architecture et de conception (DTAC) |
-| Version | 0.3 — brouillon soumis à validation (pull request) |
+| Version | 0.4 — brouillon soumis à validation (pull request) |
 | Date | 11/12/2026 |
 | Rédaction | Sulayman Canteau (Product Owner) |
 | Équipe DEV | Sulayman Canteau, Lucas Molendi, Primaël Adjovi, Esther Kodo, Paul Desplanques |
@@ -19,6 +19,7 @@
 | 0.1 | 11/12/2026 | Sulayman Canteau | Première rédaction : architecture, composants, cas détaillés, séquences S1 à S6, sécurité, supervision |
 | 0.2 | 11/12/2026 | Sulayman Canteau, Paul Desplanques | Contrat d'API OpenAPI 1.1.0 et diagramme de déploiement de Paul ; séquences renumérotées de 13 à 16 |
 | 0.3 | 11/12/2026 | Sulayman Canteau, Lucas Molendi | Plan en 9 parties ; glossaire, exigences, contraintes, écrans, C4, MCD, dictionnaire de données, script SQL, choix technologiques, matrice des droits, RGPD, OWASP, cahier de recette, conventions, installation ; matrice des risques de Lucas |
+| 0.4 | 11/12/2026 | Sulayman Canteau, Lucas Molendi | Fusion des corrections de Lucas : séquences S3 et S4 (401/403, 422, contrôle de risque, redémarrage, commission mensuelle), diagramme de classes (clés d'idempotence, SL/TP en %, `RoleCompte`) ; script SQL et dictionnaire alignés |
 
 ## Suivi des contributions
 
@@ -27,7 +28,7 @@ Ce dossier est rédigé pendant que l'équipe termine ses parties. Les parties e
 | Partie | Responsable | État |
 | --- | --- | --- |
 | [3.2 Cas d'utilisation détaillés](#32-cas-dutilisation-détaillés) | Primaël Adjovi, Esther Kodo | En attente : une version provisoire est en place |
-| [3.3 Diagrammes de séquence](#33-diagrammes-de-séquence) | Lucas Molendi | En attente : une version provisoire est en place |
+| [3.3 Diagrammes de séquence](#33-diagrammes-de-séquence) | Lucas Molendi | S3, S4 et classes intégrés ; relecture de S1, S2, S5, S6 en attente |
 | [3.5 Écrans et maquettes](#35-écrans-et-maquettes) | À attribuer | En attente : liste des écrans et navigation en place, maquettes à produire |
 | [4.5 API REST et temps réel](#45-api-rest-et-temps-réel) | Paul Desplanques | Intégré (OpenAPI 1.1.0) |
 | [5.1 Diagramme de déploiement](#51-diagramme-de-déploiement) | Paul Desplanques | Intégré |
@@ -368,7 +369,7 @@ Acteurs : Administrateur ; «complet» Gestionnaire de risque. Trader notifié. 
 ### 3.3 Diagrammes de séquence
 
 > [!NOTE]
-> **En attente — Lucas Molendi.** Lucas rédige les diagrammes de séquence reliés au diagramme de classes. Les diagrammes ci-dessous sont une version de travail qui respecte déjà cette règle ; Lucas les relit, les corrige ou les remplace.
+> **En attente — Lucas Molendi.** Les corrections de Lucas sur S3, S4 et le diagramme de classes sont intégrées (fichier 09). Il reste à relire S1, S2, S5 et S6 (fichiers 13 à 16).
 
 Les six scénarios de référence du cahier des charges sont décrits en Mermaid. **Chaque message envoyé à un objet est une méthode du [diagramme de classes](diagrammes/10-classes.md)** : les participants `utilisateur : User`, `compte : TradingAccount`, `copie : CopySubscription`… sont des instances de ces classes, et `«interface» Mt5Gateway` est le pont MT5.
 
@@ -376,8 +377,8 @@ Les six scénarios de référence du cahier des charges sont décrits en Mermaid
 | --- | --- | --- |
 | S1 — Inscription et première connexion avec TOTP | [13-sequence-s1-inscription.md](diagrammes/13-sequence-s1-inscription.md) | `User.creerDepuisJeton`, `User.ouvrirCompte`, `Mt5Gateway.creerCompte` |
 | S2 — Passer un ordre et suivre la position | [14-sequence-s2-ordre.md](diagrammes/14-sequence-s2-ordre.md) | `TradingAccount.passerOrdre`, `modifierPosition`, `cloturerPosition` ; `RiskLimit.verifier` «complet» ; `Notification.envoyer` ; `AccountStats.calculer` ; `Mt5Gateway.envoyerOrdre`, `modifierPosition`, `cloturerPosition`, `lireCompte` |
-| S3 — Activer une copie et répliquer un ordre | [09-sequence.md](diagrammes/09-sequence.md) | `CopySubscription.activer`, `repliquer`, `arreter`, `arreterParSysteme` ; `CopyMandate.estValide` et `Commission.calculer` «complet» ; `TradingAccount.passerOrdre` ; `Mt5Gateway.envoyerOrdre` |
-| S4 — Bot : signal, ordre et arrêt sur perte max | [09-sequence.md](diagrammes/09-sequence.md) | `BotInstance.demarrer`, `calculerSignal`, `journaliser`, `arreter`, `arreterParSysteme` ; `TradingAccount.passerOrdre` ; `Mt5Gateway.envoyerOrdre` |
+| S3 — Activer une copie et répliquer un ordre | [09-sequence.md](diagrammes/09-sequence.md) | `CopySubscription.activer`, `repliquer`, `arreter`, `arreterParSysteme` ; `TradingAccount.passerOrdre`, `cloturerPosition` ; `Notification.envoyer` ; `CopyMandate.estValide`, `RiskLimit.verifier` et `Commission.calculer` «complet» ; `Mt5Gateway.envoyerOrdre`, `cloturerPosition` |
+| S4 — Bot : signal, ordre et arrêt sur perte max | [09-sequence.md](diagrammes/09-sequence.md) | `BotInstance.demarrer`, `calculerSignal`, `journaliser`, `arreter`, `arreterParSysteme` ; `TradingAccount.passerOrdre` ; `Notification.envoyer` ; `RiskLimit.verifier` «complet» ; `Mt5Gateway.envoyerOrdre` |
 | S5 — Suspension par un administrateur | [15-sequence-s5-suspension.md](diagrammes/15-sequence-s5-suspension.md) | `User.suspendre`, `leverSuspension` ; `TradingAccount.suspendre`, `leverSuspension`, `cloturerPosition` ; `CopySubscription.arreterParSysteme` ; `BotInstance.arreterParSysteme` ; `AuditLog.tracer` ; `Notification.envoyer` ; `Mt5Gateway.desactiverTrading`, `reactiverTrading`, `cloturerPosition` |
 | S6 — Dépôt et retrait «complet» | [16-sequence-s6-depot-retrait.md](diagrammes/16-sequence-s6-depot-retrait.md) | `TradingAccount.deposer`, `demanderRetrait` ; `PaymentMethod.verifier` ; `Transaction.confirmer`, `valider` ; `AuditLog.tracer` ; `Mt5Gateway.crediter`, `debiter`, `lireCompte` |
 

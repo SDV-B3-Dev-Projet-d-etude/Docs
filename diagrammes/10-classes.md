@@ -2,6 +2,8 @@
 
 Les classes marquées «complet» et les liens en pointillés n'existent que dans le produit complet.
 
+Il intègre les ajouts de Lucas Molendi : clés d'idempotence (`cleIdempotence`) sur les opérations, les réplications et le journal des bots, seuils SL/TP en pourcentage sur la copie, rôle du compte typé (`RoleCompte`), date des notifications, lien entre une commission et la transaction qui la verse.
+
 Les méthodes sont celles appelées dans les diagrammes de séquence S1 à S6. Le pont MT5 apparaît comme l'interface `Mt5Gateway` et ses implémentations (réalisation : pointillés et triangle vide). Les méthodes `deposer`, `demanderRetrait`, `confirmer`, `valider`, `crediter` et `debiter` ne servent que dans le produit complet (S6).
 
 ```mermaid
@@ -27,10 +29,10 @@ classDiagram
     -String groupe
     -String devise
     -decimal soldeInitial
-    -String role
+    -RoleCompte role
     -boolean piloteParBot
     -boolean suspendu
-    +passerOrdre(ordre) Deal
+    +passerOrdre(ordre, cleIdempotence) Deal
     +modifierPosition(ticket, sl, tp) void
     +cloturerPosition(ticket, volume) Deal
     +reinitialiser() void
@@ -47,6 +49,7 @@ classDiagram
     -decimal volume
     -decimal profit
     -String origine
+    -String cleIdempotence
   }
   class AccountSnapshot {
     -DateTime ts
@@ -83,6 +86,8 @@ classDiagram
   class CopySubscription {
     -String mode
     -decimal valeur
+    -decimal stopLossPct
+    -decimal takeProfitPct
     -decimal perteMax
     -StatutAutomatisation statut
     +activer() void
@@ -96,6 +101,7 @@ classDiagram
     -decimal volume
     -int latenceMs
     -String statut
+    -String cleIdempotence
   }
   class Bot {
     -String nom
@@ -120,11 +126,13 @@ classDiagram
     -String signal
     -JSON ordre
     -String resultat
+    -String cleIdempotence
   }
   class Notification {
     -String type
     -String canal
     -boolean lu
+    -DateTime createdAt
     +envoyer() void
   }
   class AuditLog {
@@ -228,6 +236,12 @@ classDiagram
     DEMO
     REEL
   }
+  class RoleCompte {
+    <<enumeration>>
+    STANDARD
+    COPIEUR
+    FOURNISSEUR
+  }
 
   User "1" --> "0..*" TradingAccount : possède
   User "1" --> "0..*" Notification : reçoit
@@ -241,6 +255,9 @@ classDiagram
   TradingAccount "1" -- "0..*" BotInstance : pilote
   Bot "1" -- "0..*" BotInstance : instancié en
   BotInstance "1" *-- "0..*" BotLog
+  BotInstance "0..*" --> "0..*" PriceBar : analyse
+  Notification "0..*" --> "0..1" CopySubscription : concerne
+  Notification "0..*" --> "0..1" BotInstance : concerne
 
   User "1" .. "0..*" KycVerification
   User "1" .. "0..*" SuitabilityAnswer
@@ -249,6 +266,7 @@ classDiagram
   Transaction "0..*" .. "1" PaymentMethod
   CopySubscription "1" .. "0..1" CopyMandate
   CopySubscription "1" .. "0..*" Commission
+  Commission "0..1" .. "0..1" Transaction : versée par
   TradingAccount "1" .. "0..1" RiskLimit
 
   Mt5Gateway <|.. MetaApiGateway
@@ -260,4 +278,5 @@ classDiagram
   CopySubscription ..> StatutAutomatisation
   BotInstance ..> StatutAutomatisation
   TradingAccount ..> TypeCompte
+  TradingAccount ..> RoleCompte
 ```

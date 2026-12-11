@@ -31,8 +31,8 @@ CREATE TABLE trading_accounts (
   groupe          VARCHAR(64)   NOT NULL,
   devise          CHAR(3)       NOT NULL DEFAULT 'EUR',
   solde_initial   NUMERIC(18,2) NOT NULL DEFAULT 10000.00,
-  role            VARCHAR(20)   NOT NULL DEFAULT 'trading'
-                  CHECK (role IN ('trading', 'fournisseur', 'copieur')),
+  role            VARCHAR(20)   NOT NULL DEFAULT 'standard'  -- RoleCompte
+                  CHECK (role IN ('standard', 'copieur', 'fournisseur')),
   pilote_par_bot  BOOLEAN       NOT NULL DEFAULT false,
   nom             VARCHAR(50)   NOT NULL,                  -- ajouté : champ name de l'OpenAPI
   statut          VARCHAR(10)   NOT NULL DEFAULT 'active'  -- ajouté : status de l'OpenAPI,
@@ -50,6 +50,7 @@ CREATE TABLE deals (
   profit      NUMERIC(18,2),
   origine     VARCHAR(10)   NOT NULL DEFAULT 'manuel'
               CHECK (origine IN ('manuel', 'copie', 'bot')),
+  cle_idempotence VARCHAR(64) UNIQUE,                    -- en-tête Idempotency-Key
   ouvert_le   TIMESTAMPTZ   NOT NULL,
   ferme_le    TIMESTAMPTZ,
   account_id  UUID          NOT NULL REFERENCES trading_accounts(id) ON DELETE CASCADE,
@@ -108,6 +109,8 @@ CREATE TABLE copy_subscriptions (
   id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   mode               VARCHAR(20)   NOT NULL CHECK (mode IN ('proportional', 'fixed_lot')),
   valeur             NUMERIC(18,4) NOT NULL CHECK (valeur > 0),
+  stop_loss_pct      NUMERIC(5,2)  CHECK (stop_loss_pct > 0),
+  take_profit_pct    NUMERIC(5,2)  CHECK (take_profit_pct > 0),
   perte_max          NUMERIC(18,2),
   statut             VARCHAR(20)   NOT NULL DEFAULT 'configured'
                      CHECK (statut IN ('configured', 'active', 'restarting', 'stopped_by_system', 'stopped')),
@@ -124,6 +127,7 @@ CREATE TABLE copy_executions (
   latence_ms       INTEGER       CHECK (latence_ms >= 0),
   statut           VARCHAR(10)   NOT NULL CHECK (statut IN ('execute', 'refuse')),
   motif_refus      VARCHAR(64),
+  cle_idempotence  VARCHAR(64)   NOT NULL UNIQUE,
   subscription_id  UUID NOT NULL REFERENCES copy_subscriptions(id) ON DELETE CASCADE,
   UNIQUE (subscription_id, ticket_source)          -- idempotence de la réplication
 );
@@ -155,6 +159,7 @@ CREATE TABLE bot_logs (
   signal           VARCHAR(20),
   ordre            JSONB,
   resultat         VARCHAR(64),
+  cle_idempotence  VARCHAR(64),
   bot_instance_id  UUID NOT NULL REFERENCES bot_instances(id) ON DELETE CASCADE
 );
 CREATE INDEX ix_bot_logs_instance_ts ON bot_logs(bot_instance_id, ts DESC);
@@ -166,7 +171,9 @@ CREATE TABLE notifications (
   contenu     TEXT        NOT NULL,
   lu          BOOLEAN     NOT NULL DEFAULT false,
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-  user_id     UUID        NOT NULL REFERENCES users(id) ON DELETE CASCADE
+  user_id     UUID        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  subscription_id  UUID REFERENCES copy_subscriptions(id) ON DELETE SET NULL,
+  bot_instance_id  UUID REFERENCES bot_instances(id) ON DELETE SET NULL
 );
 
 -- Journal d'audit : ajout seul. acteur_id est mis à NULL si l'utilisateur
@@ -270,6 +277,7 @@ CREATE TABLE commissions (
   montant           NUMERIC(18,2) NOT NULL DEFAULT 0,
   statut            VARCHAR(10)   NOT NULL CHECK (statut IN ('simulee', 'due', 'versee')),
   subscription_id   UUID NOT NULL REFERENCES copy_subscriptions(id),
+  transaction_id    UUID UNIQUE REFERENCES transactions(id),   -- versement de la commission
   UNIQUE (subscription_id, periode)
 );
 

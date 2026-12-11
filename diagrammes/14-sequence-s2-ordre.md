@@ -27,7 +27,7 @@ sequenceDiagram
   API->>Svc: ordre
   Svc->>DB: le compte appartient-il au trader ?
   DB-->>Svc: oui, compte non suspendu
-  Svc->>C: passerOrdre(ordre)
+  Svc->>C: passerOrdre(ordre, cléIdempotence)
   rect rgb(255, 255, 255)
     C->>R: verifier(ordre)
     R-->>C: ordre autorisé
