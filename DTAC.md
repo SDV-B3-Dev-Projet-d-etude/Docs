@@ -1,5 +1,7 @@
 <div class="cover" align="center">
 
+<p><img src="images/logo-sup-de-vinci.png" alt="Logo de Sup de Vinci" width="170"/></p>
+
 <p class="cover-school">Sup de Vinci — Campus de Nantes<br/>Bachelor Développeur Web — 3e année (B3) — Projet d'étude 2026-2027</p>
 
 # Dossier technique d'architecture et de conception (DTAC) — Plateforme de trading
@@ -66,7 +68,7 @@
 | 0.8 | 11/12/2026 | Sulayman Canteau | Cas détaillés validés par Esther Kodo et Primaël Adjovi ; routes de dépôt et de retrait signalées comme hors OpenAPI V1 |
 | 1.0 | 11/12/2026 | Équipe DEV | Version relue et validée par l'équipe : ORM TypeORM, navigateur Chrome, profil fournisseur publié seulement avec des statistiques, matrice des risques validée par Lucas Molendi, maquettes validées |
 | 1.1 | 11/12/2026 | Sulayman Canteau | Partie introductive complète : page de garde, fiche du document, diffusion et validation, sommaire détaillé, contexte, organisation et objectifs mesurables, périmètre inclus et exclu, hypothèses, glossaire métier, technique et des sigles, documents de référence et normes |
-| 1.2 | 11/12/2026 | Équipe DEV | Pont MT5 écrit en Rust au lieu de C# / .NET 8 (décision de l'équipe) : choix technologiques, décision D3, composants, déploiement, tests, conventions et installation mis à jour ; point ouvert 13 ajouté |
+| 1.2 | 11/12/2026 | Équipe DEV | Pont MT5 écrit en Rust au lieu de C# / .NET 8 (décision de l'équipe) : choix technologiques, décision D3, composants, déploiement, tests, conventions et installation mis à jour ; point ouvert 13 ajouté ; logo de Sup de Vinci sur la page de garde |
 
 ## Suivi des contributions
 
