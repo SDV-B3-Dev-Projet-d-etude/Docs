@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Plateforme de trading — API V1 démo
-  version: 1.1.0
+  version: 1.1.1
   summary: API REST exposée par la passerelle (trading-gateway) à l'application web React.
   description: |
     API de la V1 démo (comptes démo uniquement, prix réels). Les identifiants entre crochets
@@ -25,6 +25,9 @@ info:
     - **Idempotence** : `POST /accounts/{accountId}/orders` et la clôture d'une position
       exigent un en-tête `Idempotency-Key` (UUID) ; un double clic ne crée pas deux
       positions [DEV-TRD-02].
+    - **Limitation de débit** : la passerelle refuse au-delà de 10 ordres par seconde et par
+      compte (routes d'ordres) et de 100 requêtes par minute et par IP (routes publiques), avec
+      une réponse `429` (`RATE_LIMITED`) et un en-tête `Retry-After`.
     - **Source de vérité** : un ordre n'est confirmé (`201`) qu'une fois écrit sur le serveur
       MT5 via Mt5Gateway [DEV-TRD-01].
     - **Comptes démo** : solde initial fixe de 10 000 € [CPT-01] ; levier imposé par le groupe
@@ -182,7 +185,7 @@ paths:
       tags: [Comptes]
       operationId: getAccount
       summary: Détail d'un compte (solde, équité, marge)
-      description: '[ANA-02]'
+      description: '[ANA-02] Si MT5 est injoignable, la réponse est 502 `MT5_UNAVAILABLE` ; le front garde alors le dernier instantané affiché.'
       responses:
         '200':
           description: Compte
@@ -191,6 +194,7 @@ paths:
               schema: { $ref: '#/components/schemas/Account' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '502': { $ref: '#/components/responses/Mt5Unavailable' }
     patch:
       tags: [Comptes]
       operationId: updateAccount
@@ -322,6 +326,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         '422': { $ref: '#/components/responses/OrderRejected' }
         '502': { $ref: '#/components/responses/Mt5Unavailable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /accounts/{accountId}/orders/{orderId}:
     parameters:
@@ -360,6 +365,7 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
         '502': { $ref: '#/components/responses/Mt5Unavailable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
     delete:
       tags: [Trading]
       operationId: cancelOrder
@@ -373,6 +379,7 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
         '502': { $ref: '#/components/responses/Mt5Unavailable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /accounts/{accountId}/positions:
     parameters: [{ $ref: '#/components/parameters/AccountId' }]
@@ -429,6 +436,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/OrderRejected' }
         '502': { $ref: '#/components/responses/Mt5Unavailable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /accounts/{accountId}/positions/{positionId}/close:
     parameters:
@@ -459,6 +467,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/OrderRejected' }
         '502': { $ref: '#/components/responses/Mt5Unavailable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /accounts/{accountId}/deals:
     parameters: [{ $ref: '#/components/parameters/AccountId' }]
@@ -502,6 +511,7 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/Symbol' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /symbols/{symbol}:
     parameters: [{ $ref: '#/components/parameters/SymbolCode' }]
@@ -517,6 +527,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Symbol' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /symbols/{symbol}/quote:
     parameters: [{ $ref: '#/components/parameters/SymbolCode' }]
@@ -532,6 +543,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Quote' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /symbols/{symbol}/candles:
     parameters: [{ $ref: '#/components/parameters/SymbolCode' }]
@@ -564,6 +576,7 @@ paths:
                 items: { $ref: '#/components/schemas/Candle' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /ws/v1:
     servers:
@@ -1422,6 +1435,15 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+    RateLimited:
+      description: Trop de requêtes (`RATE_LIMITED`) — 10 ordres par seconde et par compte, 100 requêtes par minute et par IP sur les routes publiques
+      headers:
+        Retry-After:
+          description: Secondes à attendre avant de réessayer
+          schema: { type: integer, minimum: 1 }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     Mt5Unavailable:
       description: Serveur MT5 injoignable via Mt5Gateway ; rien n'a été exécuté (`MT5_UNAVAILABLE`)
       content:
@@ -1471,6 +1493,7 @@ components:
             - SELF_COPY
             - BOT_RUNNING
             - DAILY_LOSS_REACHED
+            - RATE_LIMITED
             - MT5_UNAVAILABLE
         traceId:
           type: string
