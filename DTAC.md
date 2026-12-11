@@ -1,49 +1,477 @@
-# Dossier technique d'architecture (DTAC) — Plateforme de trading
+# Dossier technique d'architecture et de conception (DTAC) — Plateforme de trading
 
 | | |
 | --- | --- |
-| Projet | Projet d'étude B3 Développeur — Sup de Vinci Nantes (2026-2027) |
-| Version | 0.1 — brouillon soumis à validation (pull request) |
+| Projet | Projet d'étude B3 Développeur Web — Sup de Vinci Nantes (2026-2027) |
+| Produit | Plateforme de trading construite sur MetaTrader 5 : copy trading, analyse de compte, bots de trading |
+| Document | Dossier technique d'architecture et de conception (DTAC) |
+| Version | 0.3 — brouillon soumis à validation (pull request) |
 | Date | 11/12/2026 |
-| Équipe DEV | Sulayman Canteau (Product Owner), Paul Desplanques, Lucas Molendi, Primaël Adjovi, Esther Kodo |
-| Périmètre | Produit complet ; la V1 démo est signalée, ce qui n'existe que dans le produit complet est marqué **«complet»** |
+| Rédaction | Sulayman Canteau (Product Owner) |
+| Équipe DEV | Sulayman Canteau, Lucas Molendi, Primaël Adjovi, Esther Kodo, Paul Desplanques |
+| Équipe SRC (serveurs, réseau) | Yanick Mbaihingabe, Camelia Djenid, Mohamed Elemin, Mathis Tomassini |
+| Dépôt | [SDV-B3-Dev-Projet-d-etude/Docs](https://github.com/SDV-B3-Dev-Projet-d-etude/Docs) |
+
+## Historique des versions
+
+| Version | Date | Auteur | Modifications |
+| --- | --- | --- | --- |
+| 0.1 | 11/12/2026 | Sulayman Canteau | Première rédaction : architecture, composants, cas détaillés, séquences S1 à S6, sécurité, supervision |
+| 0.2 | 11/12/2026 | Sulayman Canteau, Paul Desplanques | Contrat d'API OpenAPI 1.1.0 et diagramme de déploiement de Paul ; séquences renumérotées de 13 à 16 |
+| 0.3 | 11/12/2026 | Sulayman Canteau, Lucas Molendi | Plan en 9 parties ; glossaire, exigences, contraintes, écrans, C4, MCD, dictionnaire de données, script SQL, choix technologiques, matrice des droits, RGPD, OWASP, cahier de recette, conventions, installation ; matrice des risques de Lucas |
+
+## Suivi des contributions
+
+Ce dossier est rédigé pendant que l'équipe termine ses parties. Les parties encore attendues sont signalées dans le texte par un encadré **En attente**.
+
+| Partie | Responsable | État |
+| --- | --- | --- |
+| [3.2 Cas d'utilisation détaillés](#32-cas-dutilisation-détaillés) | Primaël Adjovi, Esther Kodo | En attente : une version provisoire est en place |
+| [3.3 Diagrammes de séquence](#33-diagrammes-de-séquence) | Lucas Molendi | En attente : une version provisoire est en place |
+| [3.5 Écrans et maquettes](#35-écrans-et-maquettes) | À attribuer | En attente : liste des écrans et navigation en place, maquettes à produire |
+| [4.5 API REST et temps réel](#45-api-rest-et-temps-réel) | Paul Desplanques | Intégré (OpenAPI 1.1.0) |
+| [5.1 Diagramme de déploiement](#51-diagramme-de-déploiement) | Paul Desplanques | Intégré |
+| [8.1 Matrice des risques du projet](#81-matrice-des-risques-du-projet) | Lucas Molendi | Intégré ; reformulation à valider par Lucas |
+| Toutes les autres parties | Sulayman Canteau | Rédigé, à relire par l'équipe |
 
 ## Sommaire
 
-1. [Objet du document](#1-objet-du-document)
-2. [Vue d'ensemble de l'architecture](#2-vue-densemble-de-larchitecture)
-3. [Composants applicatifs](#3-composants-applicatifs)
-4. [Communications entre composants](#4-communications-entre-composants) — dont [4.1 API REST et temps réel](#41-api-rest-et-temps-réel)
-5. [Données](#5-données)
-6. [Cas d'utilisation détaillés](#6-cas-dutilisation-détaillés)
-7. [Diagrammes de séquence](#7-diagrammes-de-séquence)
-8. [Déploiement](#8-déploiement)
-9. [Sécurité](#9-sécurité)
-10. [Supervision et exploitation](#10-supervision-et-exploitation)
-11. [Qualité, CI/CD et livraison](#11-qualité-cicd-et-livraison)
-12. [Décisions d'architecture](#12-décisions-darchitecture)
-13. [Points ouverts](#13-points-ouverts)
+1. [Introduction](#1-introduction)
+2. [Besoins et exigences](#2-besoins-et-exigences)
+3. [Conception fonctionnelle](#3-conception-fonctionnelle)
+4. [Conception technique](#4-conception-technique)
+5. [Infrastructure et déploiement](#5-infrastructure-et-déploiement)
+6. [Sécurité](#6-sécurité)
+7. [Qualité et maintenance](#7-qualité-et-maintenance)
+8. [Risques et points ouverts](#8-risques-et-points-ouverts)
+9. [Annexes](#9-annexes)
 
 ---
 
-## 1. Objet du document
+## 1. Introduction
 
-Le cahier des charges dit **quoi** construire ; ce dossier dit **comment** l'équipe DEV le construit : découpage en composants, échanges, données, déploiement, sécurité et supervision. Il ne répète pas les exigences : il y renvoie par leur identifiant (AUTH-01, TRD-03, CPY-05…).
+### 1.1 Objet du document
 
-Documents de référence :
+Le cahier des charges dit **quoi** construire ; ce dossier dit **comment** l'équipe DEV le construit : conception fonctionnelle, architecture, données, API, déploiement, sécurité, qualité et risques. Il ne recopie pas les exigences : il y renvoie par leur identifiant (AUTH-01, TRD-03, CPY-05…).
+
+Lecteurs : l'enseignant et le jury, l'équipe DEV (référence pendant le développement) et l'équipe SRC (ce qu'elle doit héberger et ouvrir).
+
+### 1.2 Contexte et objectifs
+
+Le projet vise, à terme, à créer un **broker** : une société qui ouvre des comptes de trading à ses clients et transmet leurs ordres au marché. Il est mené par deux équipes : l'équipe **DEV** développe l'application, l'équipe **SRC** fournit les serveurs, le réseau et le serveur MetaTrader 5.
+
+La **V1** est la première livraison, présentée en soutenance. Elle fonctionne **uniquement en comptes démo** : les prix sont réels, l'argent est fictif. Ses objectifs :
+
+- permettre à un trader de s'inscrire avec une double authentification, d'ouvrir des comptes démo et de trader l'or (XAUUSD) en temps réel ;
+- lui donner une **analyse** claire de ses comptes (courbe d'équité, drawdown, taux de réussite, profit factor) ;
+- lui permettre de **copier** un autre trader (copy trading) ou de confier un compte à un **bot** de trading ;
+- donner à l'administrateur un back-office pour suivre et suspendre ;
+- poser une architecture qui accueillera le produit complet en argent réel sans être réécrite.
+
+### 1.3 Périmètre
+
+| | Inclus | Exclu |
+| --- | --- | --- |
+| **V1 démo** | Inscription et TOTP, comptes démo MT5 (5 maximum), ordres au marché, limite et stop, prix en temps réel, analyse de compte, copy trading entre comptes démo avec commission simulée, catalogue de bots internes, notifications, back-office (utilisateurs, symboles, suspensions, audit) | Argent réel, KYC, paiements, agrément réglementaire, applications mobiles |
+| **«complet» Produit complet** | Comptes réels, KYC et questionnaire d'adéquation, dépôts et retraits, mandat et commissions versées, contrôle de risque, conformité, applications mobiles (livrés en 5 lots après la V1) | — |
+| **Hors de ce dossier** | — | Installation des serveurs, du réseau, du pare-feu et du serveur MT5 (équipe SRC, voir son cahier des charges) ; démarches réglementaires |
+
+Tout ce qui ne concerne que le produit complet est marqué **«complet»** dans le texte et dessiné en blanc pointillé dans les diagrammes ; le reste est la V1, en bleu.
+
+### 1.4 Documents de référence
 
 | Document | Rôle pour ce dossier |
 | --- | --- |
-| [Cahier des charges — Développement](cahiers-des-charges/Cahier_des_charges_Developpement.pdf) | Exigences, architecture cible, API, scénarios S1 à S6, déploiement |
-| [Cahier des charges — Réseau et infrastructure](cahiers-des-charges/Cahier_des_charges_Reseau_Infrastructure.pdf) | Zones, adressage, matrice des flux (équipe SRC) |
-| [Cahier des charges commun](cahiers-des-charges/Cahier_des_charges_commun.pdf) | Vision, acteurs, organisation des deux équipes |
-| [Diagrammes UML](README.md#diagrammes-uml-mermaid) | Cas d'utilisation, activités, états, séquences, classes, MLD, déploiement |
+| [Cahier des charges — Développement](cahiers-des-charges/Cahier_des_charges_Developpement.pdf) | Exigences, architecture cible, API, écrans, scénarios S1 à S6, déploiement, critères d'acceptation |
+| [Cahier des charges — Réseau et infrastructure](cahiers-des-charges/Cahier_des_charges_Reseau_Infrastructure.pdf) | Zones, adressage, matrice des flux, supervision, sauvegardes (équipe SRC) |
+| [Cahier des charges commun](cahiers-des-charges/Cahier_des_charges_commun.pdf) | Vision, acteurs, organisation des deux équipes, planning |
+| [Diagrammes UML](README.md#diagrammes-uml-mermaid) | Cas d'utilisation, activités, états, séquences, classes, MCD, MLD, déploiement |
+| [Contrat d'API — OpenAPI 3.1](api/openapi.yaml) | Routes, schémas, codes d'erreur, canal WebSocket |
+| OWASP Top 10 (2021), RFC 9457, RGPD | Sécurité, format des erreurs, données personnelles |
+
+### 1.5 Glossaire
+
+| Terme | Définition |
+| --- | --- |
+| Broker | Intermédiaire qui ouvre des comptes de trading à ses clients et exécute leurs ordres |
+| MetaTrader 5 (MT5) | Logiciel de trading utilisé par les brokers : il tient les comptes, les soldes et exécute les ordres |
+| API Manager | Bibliothèque Windows de MT5 qui permet à un programme de piloter le serveur (créer des comptes, passer des ordres) |
+| MetaApi | Service en ligne qui donne accès à des comptes MT5 de démonstration ; utilisé en développement |
+| Pont MT5 (mt5-gateway) | Notre service .NET, seul composant autorisé à parler au serveur MT5 |
+| Compte démo / réel | Compte avec argent fictif (V1) ou argent réel («complet») |
+| XAUUSD | Cours de l'once d'or en dollars, symbole proposé en V1 |
+| Ordre au marché / limite / stop | Exécution immédiate / à un prix plus favorable / au franchissement d'un prix |
+| SL, TP | Stop Loss (clôture automatique à perte) et Take Profit (clôture automatique à gain) |
+| Trailing stop | Stop Loss qui suit le prix quand il évolue favorablement |
+| Position, deal | Position : exposition ouverte sur un symbole ; deal : opération exécutée par MT5 |
+| Lot, volume | Unité de taille d'un ordre |
+| Levier | Multiplicateur de l'exposition par rapport à la marge : 30:1 sur le forex majeur, 20:1 sur l'or |
+| Marge, niveau de marge | Somme bloquée pour tenir les positions ; rapport entre l'équité et la marge utilisée |
+| Appel de marge, stop-out | Alerte quand le niveau de marge baisse ; clôture forcée des positions quand il devient trop bas |
+| Équité, P&L | Équité : solde + résultat des positions ouvertes ; P&L : profit and loss, gain ou perte |
+| Drawdown maximal | Plus forte baisse de l'équité depuis un sommet |
+| Profit factor, taux de réussite | Gains bruts divisés par pertes brutes ; part des positions gagnantes |
+| Copy trading | Réplication automatique des ordres d'un trader (fournisseur) sur le compte d'un autre (copieur) |
+| Fournisseur, copieur | Trader qui publie son compte pour être copié ; trader qui le copie |
+| High-water mark | Plus haut d'équité déjà commissionné : le fournisseur n'est payé que sur les nouveaux gains |
+| Bot de trading | Programme qui passe des ordres selon une stratégie, avec une perte maximale journalière |
+| KYC | Know Your Customer : vérification de l'identité du client «complet» |
+| PPE | Personne politiquement exposée, contrôlée lors du KYC |
+| Questionnaire d'adéquation | Questionnaire qui vérifie que le produit convient au client «complet» |
+| ESMA | Autorité européenne des marchés financiers, qui fixe les leviers maximaux |
+| PSP | Prestataire de services de paiement «complet» |
+| OIDC, PKCE | Protocole de connexion standard ; extension qui protège l'échange du code de connexion |
+| TOTP | Code à usage unique généré toutes les 30 secondes par une application d'authentification |
+| Jeton (JWT) | Preuve d'identité signée, envoyée à chaque requête |
+| Idempotence | Une requête rejouée produit le même résultat qu'une seule : un double clic ne crée pas deux positions |
+| WebSocket (WSS) | Connexion permanente qui pousse les prix et les mises à jour vers le navigateur |
+| Redis Streams | Journal d'événements de Redis, utilisé entre les services |
+| Hypertable | Table TimescaleDB découpée par période, optimisée pour les séries temporelles |
+| DMZ, VLAN, VPN | Zone réseau exposée à Internet ; réseau virtuel séparé ; accès chiffré au réseau interne |
+| Reverse proxy | Serveur frontal (Nginx) qui reçoit le trafic d'Internet et le transmet à l'application |
+| CI/CD | Intégration et déploiement continus : tests et livraison automatiques à chaque modification |
+| p95 | 95e centile : 95 % des mesures sont sous ce seuil |
+| RFC 9457 | Format standard des réponses d'erreur d'une API (`application/problem+json`) |
+| OpenAPI | Format standard de description d'une API REST |
+| MCD, MLD | Modèle conceptuel et modèle logique de données (méthode Merise) |
+| DEV, SRC, PO | Équipe développement ; équipe serveurs et réseau ; Product Owner |
 
 ---
 
-## 2. Vue d'ensemble de l'architecture
+## 2. Besoins et exigences
+
+### 2.1 Exigences fonctionnelles
+
+Les exigences détaillées sont dans le [cahier des charges de développement](cahiers-des-charges/Cahier_des_charges_Developpement.pdf). Priorités : **P1** indispensable à la soutenance, **P2** attendu en V1, **P3** si le temps le permet.
+
+| Module | Exigences | Contenu |
+| --- | --- | --- |
+| Authentification | AUTH-01 à 05, DEV-AUTH-01 à 03 | Inscription par Keycloak, TOTP obligatoire, rôles, blocage après échecs, suppression du compte |
+| Comptes | CPT-01 à 03, DEV-CPT-01 ; «complet» CPT-04 | Comptes démo MT5 à 10 000 €, levier par groupe, historique et export CSV |
+| Trading | TRD-01 à 04, TRD-06, DEV-TRD-01/02 | Ordres, SL/TP, clôture, marge en temps réel, stop-out, graphique, idempotence |
+| Prix | PRX-03 à 08 | Diffusion en temps réel, bougies M1 à MN, XAUUSD, marché fermé |
+| Copy trading | CPY-01 à 07 | Profil fournisseur, catalogue, copie, arrêt sur perte max, commission simulée ; «complet» mandat et commission versée |
+| Analyse | ANA-01 à 05, DEV-ANA-01 | Tableau de bord, statistiques, comparaison, instantanés chaque minute |
+| Bots | BOT-01 à 06, DEV-BOT-01 | Catalogue, instances, journal, perte max, redémarrage ; «complet» comptes réels |
+| Notifications | NOT-01, NOT-02 | In-app et e-mail, préférences |
+| Back-office | DEV-BO-01 | Utilisateurs, symboles, suspensions, audit |
+| «complet» Conformité et argent | KYC-01 à 03, DEV-PAY-01/02, DEV-RSK-01, DEV-REG-01/02 | KYC, paiements, contrôle de risque, audit 5 ans, relevés |
+
+### 2.2 Exigences non fonctionnelles
+
+| Domaine | Cible V1 | Comment on la vérifie |
+| --- | --- | --- |
+| Performance | Ordre exécuté en moins de 1 s, réplication d'une copie en moins de 1 s, prix affiché moins de 1 s après MT5 (p95) | Métriques Prometheus (section 5.4) |
+| Charge | 50 utilisateurs, 10 bots et 20 copies en même temps, sans erreur | Test k6 |
+| Disponibilité | Services sans état en 2 instances, reprise en moins d'une minute | Test de panne |
+| Sécurité | HTTPS partout (TLS 1.2 minimum), HSTS, TOTP obligatoire, OWASP Top 10 | Section 6, scans en CI, test d'intrusion SRC |
+| RGPD | Minimal : seul l'e-mail est collecté, mots de passe chez Keycloak, suppression du compte sur demande | Section 6.4 |
+| Accessibilité | Contraste AA, ticket d'ordre utilisable au clavier, gains et pertes signalés par + et − et pas seulement par la couleur | Audit axe / Lighthouse en recette |
+| Responsive | Écrans de 360 px (mobile) à 1440 px (bureau), thème sombre | Tests Playwright sur 2 tailles d'écran |
+| Compatibilité | Proposition DEV, à valider : deux dernières versions de Chrome, Edge, Firefox et Safari | Tests Playwright (Chromium, Firefox, WebKit) |
+| Observabilité | `/health` et `/metrics` sur chaque service, journaux JSON centralisés 30 jours, alerte en moins de 2 min | Supervision SRC |
+| Sauvegarde | Base sauvegardée chaque nuit, restauration démontrée | Démonstration de restauration (SRC) |
+| Information | Mention « Plateforme de démonstration — projet étudiant — aucun argent réel » sur chaque page, nom et logo inventés | Recette |
+
+«complet» Cibles de production : ordre en moins de 300 ms, prix poussé en moins de 100 ms, 10 000 utilisateurs connectés, disponibilité de 99,9 %, aucun ordre perdu, RGPD complet, DORA, hébergement dans l'UE, journaux inaltérables 5 ans.
+
+### 2.3 Contraintes
+
+| Type | Contrainte | Conséquence pour la conception |
+| --- | --- | --- |
+| Technique imposée | MetaTrader 5 exécute les ordres et tient les soldes ; son API Manager est une bibliothèque Windows | Pont MT5 en .NET sur une VM Windows, derrière l'interface `Mt5Gateway` |
+| Technique imposée | Pile du cahier des charges : React, NestJS, PostgreSQL + TimescaleDB, Redis, Keycloak, Docker | Section 4.8 |
+| Hébergement | Hyperviseur Hyper-V de l'école, administré par l'équipe SRC ; pare-feu qui refuse tout par défaut | Chaque port et chaque flux sont listés et livrés à l'équipe SRC |
+| Dépendance | Accès MT5 (licence, identifiants API Manager) fournis par l'équipe SRC | Développement sur MetaApi et sur un faux MT5 en attendant |
+| Délais | Planning commun en 4 phases (cadrage, fondations, fonctionnalités, recette et soutenance) ; dates à fixer avec l'équipe SRC | Priorités P1/P2/P3, sprints DEV suivis dans Jira |
+| Budget | Aucun budget prévu par les cahiers des charges | Outils gratuits ou open source ; MetaApi gratuit (2 comptes démo) |
+| Organisation | Deux équipes (5 DEV, 4 SRC), un Jira commun | Livrables d'interface : ports, flux, `docker-compose.yml`, `.env.example` |
+| Réglementaire | V1 sans argent réel, sans agrément, sans KYC | Mention démo sur chaque page ; le «complet» est prévu dans le modèle mais pas développé |
+
+---
+
+## 3. Conception fonctionnelle
+
+### 3.1 Acteurs et cas d'utilisation
+
+Le [diagramme de cas d'utilisation général](diagrammes/01-cas-utilisation-general.md) présente tous les cas de la plateforme.
+
+| Acteur | Rôle |
+| --- | --- |
+| Visiteur | Consulte l'accueil et s'inscrit |
+| Trader | Utilisateur connecté : comptes démo, ordres, analyse, copies, bots |
+| Fournisseur | Trader qui publie un compte pour être copié (rôle `provider`) |
+| Administrateur | Back-office : utilisateurs, symboles, suspensions, audit (rôle `admin`) |
+| «complet» Conformité | Valide le KYC et les retraits |
+| Systèmes | Keycloak, serveur MT5, service e-mail, source de prix ; «complet» prestataires KYC et paiement |
+
+### 3.2 Cas d'utilisation détaillés
+
+> [!NOTE]
+> **En attente — Primaël Adjovi et Esther Kodo.** Ils rédigent la version définitive des cas détaillés. Le texte ci-dessous est une version provisoire, construite sur les diagrammes 02 à 06 ; il sera remplacé ou complété par leur version.
+
+Chaque cas est décrit en trois parties : le **scénario** nominal, les **écarts** (variantes et erreurs, numérotés d'après l'étape où ils surviennent) et les **règles** à respecter. Préconditions communes : l'utilisateur est connecté avec TOTP (sauf pour l'inscription) et son compte n'est pas suspendu. Les diagrammes de ces cas sont les fichiers [02 à 06](README.md#diagrammes-uml-mermaid).
+
+#### 3.2.1 S'inscrire et se connecter (TOTP)
+
+Acteurs : Visiteur (inscription), Utilisateur inscrit (connexion). Systèmes : Keycloak, Service e-mail. Séquence : [S1](diagrammes/13-sequence-s1-inscription.md).
+
+**Scénario nominal**
+
+1. Le visiteur clique sur « Créer un compte » ; l'application le redirige vers la page d'inscription Keycloak.
+2. Il saisit son e-mail et un mot de passe ; Keycloak vérifie la politique de mot de passe.
+3. Keycloak envoie un e-mail de confirmation par le service e-mail.
+4. Le visiteur clique sur le lien : son adresse est confirmée.
+5. Il se connecte : l'application lance le flux OIDC Authorization Code + PKCE vers Keycloak.
+6. Il saisit son e-mail et son mot de passe sur la page Keycloak.
+7. À la première connexion, Keycloak affiche un QR code ; l'utilisateur l'ajoute à son application d'authentification et saisit le premier code TOTP.
+8. Keycloak renvoie un code d'autorisation, que l'application échange contre un jeton d'accès et un jeton de rafraîchissement.
+9. La passerelle vérifie le jeton ; le service Trading crée l'utilisateur dans la base à sa première connexion (`User.creerDepuisJeton`).
+10. L'utilisateur arrive sur « Mes comptes ».
+
+**Écarts (scénarios alternatifs et erreurs)**
+
+- 2a. Le mot de passe ne respecte pas la politique : Keycloak affiche la règle et redemande.
+- 3a. L'e-mail n'est pas reçu ou le lien a expiré : l'utilisateur demande un nouvel e-mail (AUTH-05), retour à l'étape 4.
+- 5a. L'adresse n'est pas confirmée : la connexion est refusée et le renvoi de l'e-mail est proposé.
+- 6a. Mot de passe oublié : réinitialisation par e-mail via Keycloak (AUTH-05).
+- 6b. Cinq échecs consécutifs : le compte est bloqué 15 minutes (AUTH-04).
+- 7a. Connexions suivantes : pas de QR code, seul le code TOTP est demandé.
+- 8a. Connexion depuis un appareil inconnu : un e-mail d'alerte « nouvel appareil » est envoyé (AUTH-04, NOT-01).
+- À tout moment : l'utilisateur se déconnecte, ce qui ferme aussi sa session Keycloak (AUTH-05).
+
+**Règles**
+
+- Aucun mot de passe ne transite par nos services (DEV-AUTH-01).
+- Le TOTP est obligatoire et enrôlé à la première connexion (AUTH-02).
+- Tous les cas sauf l'inscription exigent une connexion avec TOTP.
+- Les rôles `trader`, `provider` et `admin` sont définis dans Keycloak et vérifiés par la passerelle sur chaque route (DEV-AUTH-02).
+- L'utilisateur peut demander la suppression de son compte et de ses comptes démo (DEV-AUTH-03, RGPD).
+
+#### 3.2.2 Analyser l'état de ses comptes
+
+Acteur : Trader. Systèmes : Serveur MT5, Keycloak.
+
+**Scénario nominal**
+
+1. Le trader connecté ouvre « Mes comptes » : il voit tous ses comptes démo (ANA-01).
+2. Il choisit un compte : le tableau de bord affiche en temps réel le solde, l'équité, la marge, les positions et le P&L ouvert et réalisé (ANA-02), mis à jour par le canal WebSocket `account:{id}`.
+3. Il ouvre l'analyse : la courbe d'équité et les statistiques s'affichent (ANA-03), calculées par `TradingAccount.getStats(periode)`.
+4. Il choisit la période (jour, semaine, mois) : rendement, taux de réussite, gains et pertes moyens, profit factor, drawdown maximal et répartition par symbole sont recalculés pour cette période.
+
+**Écarts (scénarios alternatifs et erreurs)**
+
+- 1a. Le trader n'a aucun compte : la page l'invite à créer un compte démo.
+- 2a. Le serveur MT5 ne répond pas : les dernières valeurs connues restent affichées avec un bandeau, et l'API renvoie `MT5_UNAVAILABLE`.
+- 3a. Le compte n'a encore aucune position clôturée : les statistiques sont vides et un message l'explique.
+- 3b. Le trader consulte l'historique paginé de ses opérations et l'exporte en CSV (CPT-03).
+- 4a. Il compare deux comptes ou deux périodes, et exporte en CSV ou PDF (ANA-04, P3).
+- 4b. «complet» Compte réel : il télécharge son relevé mensuel (DEV-REG-02).
+
+**Règles**
+
+- Un instantané de chaque compte (solde, équité, marge) est enregistré chaque minute (DEV-ANA-01).
+- Les statistiques sont recalculées à chaque clôture de position (`AccountStats.calculer`, DEV-ANA-01).
+- Les mêmes calculs servent aux profils fournisseurs et au suivi des bots (ANA-05).
+- Un trader ne voit que ses propres comptes : contrôle d'appartenance sur chaque route `/accounts/{id}`.
+- Les gains et pertes sont signalés par un signe + ou −, pas seulement par la couleur.
+- Les indicateurs sont validés sur un jeu de trades connu (critère d'acceptation de la V1).
+
+#### 3.2.3 Passer et gérer des ordres
+
+Acteur : Trader. Systèmes : Serveur MT5, Keycloak. Séquence : [S2](diagrammes/14-sequence-s2-ordre.md).
+
+**Scénario nominal**
+
+1. Le trader choisit un compte et un symbole ; le prix s'affiche en temps réel (PRX-03).
+2. Il remplit le ticket : type (marché, limite ou stop), sens, volume, et éventuellement SL et TP (TRD-01).
+3. L'application envoie l'ordre avec une clé d'idempotence ; la passerelle vérifie le jeton et la limite de débit.
+4. Le service vérifie que le compte lui appartient et que la marge est suffisante, puis appelle `TradingAccount.passerOrdre` ; le pont transmet l'ordre à MT5.
+5. MT5 exécute l'ordre : la position s'affiche et une notification « ordre exécuté » est envoyée (NOT-01).
+6. La marge utilisée, la marge libre, le niveau de marge et le P&L sont recalculés à chaque tick et poussés par WebSocket (TRD-03).
+7. Le trader modifie le SL ou le TP, ou clôture la position totalement ou partiellement (TRD-02).
+
+**Écarts (scénarios alternatifs et erreurs)**
+
+- 1a. Le marché est fermé : le prix est figé, un bandeau « marché fermé » s'affiche et les boutons d'ordre sont désactivés (PRX-08).
+- 2a. Le trader ajoute un trailing stop (TRD-01, P3).
+- 3a. Plus de 10 ordres par seconde sur le compte : la passerelle refuse avec 429.
+- 3b. Double clic ou requête rejouée : la même clé d'idempotence renvoie le résultat déjà enregistré, sans seconde position (DEV-TRD-02).
+- 4a. Marge insuffisante : l'ordre est refusé avec `INSUFFICIENT_MARGIN` (422).
+- 4b. Le pont MT5 est indisponible : l'ordre n'est pas envoyé et l'API renvoie `MT5_UNAVAILABLE`.
+- 4c. «complet» Le contrôle de risque refuse l'ordre : limite d'exposition, compte bloqué ou levier ESMA dépassé (DEV-RSK-01).
+- 6a. Le niveau de marge devient trop bas : MT5 déclenche l'appel de marge puis le stop-out, et notre service notifie le trader (TRD-04). «complet» Stop-out à 50 % et protection contre le solde négatif.
+
+**Règles**
+
+- Toute exécution passe par le pont MT5 : aucun service n'écrit lui-même une position (DEV-TRD-01).
+- Chaque ordre porte une clé d'idempotence (DEV-TRD-02).
+- Le levier dépend du groupe MT5 : 30:1 sur le forex majeur, 20:1 sur l'or (CPT-02).
+- XAUUSD est disponible pour tous les comptes démo, au même prix (PRX-06).
+- Moins d'une seconde entre le clic et la confirmation, au 95e centile.
+- Les refus suivent le format RFC 9457 avec un code métier.
+
+#### 3.2.4 Publier son profil de fournisseur
+
+Acteurs : Fournisseur (un trader), Trader copieur. Système : Keycloak.
+
+**Scénario nominal**
+
+1. Le trader connecté choisit le compte à publier.
+2. Il active le rôle fournisseur sur ce compte ; le rôle `provider` lui est attribué dans Keycloak (CPY-01, DEV-AUTH-02).
+3. Il rédige la description de sa stratégie.
+4. Les statistiques du profil sont calculées avec les mêmes règles que l'analyse de compte : performance, drawdown maximal, ancienneté, nombre de copieurs (CPY-01, ANA-05).
+5. `ProviderProfile.publier` rend le profil visible dans le catalogue des fournisseurs.
+6. Les traders consultent le catalogue, le trient, le filtrent et peuvent copier ce fournisseur.
+
+**Écarts (scénarios alternatifs et erreurs)**
+
+- 5a. Le compte est piloté par un bot : le profil porte un badge « bot » (BOT-05).
+- 5b. «complet» Compte réel : le fournisseur définit son taux de commission (CPY-04) et accepte les règles d'information sur les performances.
+- 7. Le fournisseur masque ou retire son profil (`ProviderProfile.retirer`) : toutes les copies en cours sont arrêtées et les copieurs sont notifiés (NOT-01).
+
+**Règles**
+
+- Le fournisseur est un trader qui a activé le rôle fournisseur : il garde tous les cas du trader.
+- Le fournisseur n'arrête pas les copies une par une : seul le copieur arrête sa copie (CPY-05). Retirer le profil arrête toutes les copies.
+- En V1 démo, la commission est calculée et affichée, mais jamais versée (CPY-06).
+
+#### 3.2.5 Suspendre un compte, une copie ou un bot
+
+Acteurs : Administrateur ; «complet» Gestionnaire de risque. Trader notifié. Systèmes : Serveur MT5, Keycloak. Séquence : [S5](diagrammes/15-sequence-s5-suspension.md).
+
+**Scénario nominal**
+
+1. L'administrateur se connecte avec TOTP au back-office, accessible seulement depuis le réseau autorisé.
+2. Il recherche l'utilisateur, la copie ou le bot et consulte la fiche utilisateur : comptes, opérations, journal d'audit (BO-01).
+3. Il choisit « Suspendre » et saisit le motif.
+4. Selon la cible :
+   - un utilisateur : `User.suspendre` suspend chacun de ses comptes, dont le trading est désactivé sur MT5, puis arrête ses copies et ses bots ;
+   - une copie : `CopySubscription.arreterParSysteme` ;
+   - un bot : `BotInstance.arreterParSysteme`.
+5. L'action est tracée dans le journal d'audit (`AuditLog.tracer`).
+6. Le trader est notifié par e-mail et dans l'application (NOT-01).
+
+**Écarts (scénarios alternatifs et erreurs)**
+
+- 4a. L'administrateur choisit aussi de clôturer les positions ouvertes.
+- 4b. «complet» Compte réel : un deuxième responsable valide la suspension avant qu'elle soit exécutée.
+- 7. L'administrateur lève la suspension d'un utilisateur : le trading est réactivé sur MT5 et la levée est tracée. Les copies et les bots arrêtés ne redémarrent pas seuls : le trader les relance.
+
+**Règles**
+
+- Chaque action d'un administrateur est tracée dans l'audit (DEV-BO-01).
+- Une copie ou un bot suspendu passe à l'état « Arrêtée par le système » ([états-transitions](diagrammes/08-etats-transitions.md)).
+- Les routes `/admin/*` exigent le rôle `admin` et un accès réseau restreint par l'équipe SRC.
+- Le journal d'audit n'est jamais modifié ; il est conservé 30 jours en démo, 5 ans en produit complet (DEV-REG-02).
+
+### 3.3 Diagrammes de séquence
+
+> [!NOTE]
+> **En attente — Lucas Molendi.** Lucas rédige les diagrammes de séquence reliés au diagramme de classes. Les diagrammes ci-dessous sont une version de travail qui respecte déjà cette règle ; Lucas les relit, les corrige ou les remplace.
+
+Les six scénarios de référence du cahier des charges sont décrits en Mermaid. **Chaque message envoyé à un objet est une méthode du [diagramme de classes](diagrammes/10-classes.md)** : les participants `utilisateur : User`, `compte : TradingAccount`, `copie : CopySubscription`… sont des instances de ces classes, et `«interface» Mt5Gateway` est le pont MT5.
+
+| Scénario | Diagramme | Méthodes du diagramme de classes utilisées |
+| --- | --- | --- |
+| S1 — Inscription et première connexion avec TOTP | [13-sequence-s1-inscription.md](diagrammes/13-sequence-s1-inscription.md) | `User.creerDepuisJeton`, `User.ouvrirCompte`, `Mt5Gateway.creerCompte` |
+| S2 — Passer un ordre et suivre la position | [14-sequence-s2-ordre.md](diagrammes/14-sequence-s2-ordre.md) | `TradingAccount.passerOrdre`, `modifierPosition`, `cloturerPosition` ; `RiskLimit.verifier` «complet» ; `Notification.envoyer` ; `AccountStats.calculer` ; `Mt5Gateway.envoyerOrdre`, `modifierPosition`, `cloturerPosition`, `lireCompte` |
+| S3 — Activer une copie et répliquer un ordre | [09-sequence.md](diagrammes/09-sequence.md) | `CopySubscription.activer`, `repliquer`, `arreter`, `arreterParSysteme` ; `CopyMandate.estValide` et `Commission.calculer` «complet» ; `TradingAccount.passerOrdre` ; `Mt5Gateway.envoyerOrdre` |
+| S4 — Bot : signal, ordre et arrêt sur perte max | [09-sequence.md](diagrammes/09-sequence.md) | `BotInstance.demarrer`, `calculerSignal`, `journaliser`, `arreter`, `arreterParSysteme` ; `TradingAccount.passerOrdre` ; `Mt5Gateway.envoyerOrdre` |
+| S5 — Suspension par un administrateur | [15-sequence-s5-suspension.md](diagrammes/15-sequence-s5-suspension.md) | `User.suspendre`, `leverSuspension` ; `TradingAccount.suspendre`, `leverSuspension`, `cloturerPosition` ; `CopySubscription.arreterParSysteme` ; `BotInstance.arreterParSysteme` ; `AuditLog.tracer` ; `Notification.envoyer` ; `Mt5Gateway.desactiverTrading`, `reactiverTrading`, `cloturerPosition` |
+| S6 — Dépôt et retrait «complet» | [16-sequence-s6-depot-retrait.md](diagrammes/16-sequence-s6-depot-retrait.md) | `TradingAccount.deposer`, `demanderRetrait` ; `PaymentMethod.verifier` ; `Transaction.confirmer`, `valider` ; `AuditLog.tracer` ; `Mt5Gateway.crediter`, `debiter`, `lireCompte` |
+
+Méthodes du diagramme de classes qui n'interviennent dans aucun des six scénarios de référence, et le cas où elles servent :
+
+| Méthode | Cas où elle sert |
+| --- | --- |
+| `TradingAccount.getStats` | Analyser l'état de ses comptes (3.2.2) |
+| `TradingAccount.reinitialiser` | Réinitialiser un compte démo (CPT-01) |
+| `User.supprimer` | Supprimer son compte (DEV-AUTH-03) |
+| `ProviderProfile.publier`, `retirer` | Publier ou retirer son profil de fournisseur (3.2.4) |
+| `CopyMandate.revoquer` | «complet» Révoquer le mandat de copie (CPY-07) |
+
+### 3.4 Activités et cycle de vie d'une copie ou d'un bot
+
+Le [diagramme d'activités](diagrammes/07-activites.md) décrit le déroulement commun d'une copie et d'un bot : choix du fournisseur ou du bot, réglages, vérifications, attente d'un déclencheur (ordre du fournisseur ou signal du bot), calcul du volume, contrôle de la perte maximale, envoi de l'ordre et enregistrement du résultat.
+
+Le [diagramme d'états-transitions](diagrammes/08-etats-transitions.md) donne le cycle de vie d'une copie ou d'un bot. Ces états sont ceux de l'API (`RunStatus`) et de la base :
+
+| État | Valeur API et base | Entrée dans l'état |
+| --- | --- | --- |
+| Configurée | `configured` | Création, ou relance après un arrêt par le système |
+| «complet» Validation réglementaire | — | Activation sur un compte réel : mandat ou avertissement de risque |
+| Active | `active` | Activation sur un compte démo |
+| En redémarrage | `restarting` | Plantage d'un bot |
+| Arrêtée par le système | `stopped_by_system` | Perte maximale atteinte, suspension par un administrateur, fournisseur retiré, ou 3 plantages en 10 minutes |
+| Arrêtée | `stopped` | Arrêt par le trader, avec ou sans clôture des positions (état final) |
+
+Il n'existe pas d'état « en pause » : pour reprendre, le trader relance une copie ou un bot arrêté par le système.
+
+### 3.5 Écrans et maquettes
+
+> [!NOTE]
+> **En attente — à attribuer dans l'équipe.** Les maquettes des écrans clés (wireframes ou Figma) restent à produire. La liste des écrans et leur enchaînement ci-dessous servent de base ; les maquettes seront ajoutées dans un dossier `maquettes/` et référencées ici.
+
+L'application compte 12 écrans, responsive de 360 à 1440 px, en thème sombre. Chaque page affiche la mention « démonstration ».
+
+| Écran | Contenu | Priorité |
+| --- | --- | --- |
+| Accueil public | Présentation, prix en direct, inscription | P2 |
+| Connexion / inscription | Pages Keycloak aux couleurs de la plateforme, enrôlement TOTP | P1 |
+| Mes comptes | Une carte par compte : solde, équité, P&L du jour, badges copie et bot ; créer, réinitialiser | P1 |
+| Terminal de trading | Graphique, liste des symboles, ticket d'ordre, positions et ordres en attente | P1 |
+| Analyse du compte | Courbe d'équité, indicateurs, répartition par symbole, historique | P1 |
+| Catalogue des fournisseurs | Liste filtrable : rendement, drawdown, ancienneté, copieurs | P1 |
+| Profil d'un fournisseur | Statistiques, courbe, positions récentes, bouton « Copier » | P1 |
+| Mes copies | Copies actives, paramètres, réplications et refus, arrêt | P1 |
+| Catalogue des bots | Fiche par bot : stratégie, paramètres, risques | P1 |
+| Mes bots | Instances, statut, résultats, journal, démarrer et arrêter | P1 |
+| Paramètres | Sécurité (TOTP, appareils), notifications, suppression du compte | P2 |
+| Back-office | Utilisateurs, symboles, tableau de bord, audit | P2 |
+
+«complet» Écrans ajoutés : vérification d'identité et questionnaire, dépôts et retraits, moyens de paiement, signature du mandat, relevés, commissions, back-office conformité.
+
+Enchaînement des écrans :
+
+```mermaid
+flowchart LR
+  ACC["Accueil public"] --> AUTH["Connexion / inscription<br/>Keycloak + TOTP"]
+  AUTH --> CPT["Mes comptes"]
+  CPT --> TERM["Terminal de trading"]
+  CPT --> ANA["Analyse du compte"]
+  TERM --> ANA
+  CPT --> CAT["Catalogue des fournisseurs"]
+  CAT --> PROF["Profil d'un fournisseur"]
+  PROF -->|Copier| COP["Mes copies"]
+  CPT --> CBOT["Catalogue des bots"]
+  CBOT -->|Activer| MBOT["Mes bots"]
+  CPT --> PAR["Paramètres"]
+  AUTH -->|rôle admin| BO["Back-office"]
+
+  classDef v1 fill:#7FD0F5,stroke:#000,color:#000
+  class ACC,AUTH,CPT,TERM,ANA,CAT,PROF,COP,CBOT,MBOT,PAR,BO v1
+```
+
+Un menu permanent donne accès à Mes comptes, Terminal, Fournisseurs, Bots, Notifications et Paramètres depuis tous les écrans connectés.
+
+---
+
+## 4. Conception technique
+
+### 4.1 Architecture applicative
+
+**Style retenu : microservices légers derrière une passerelle API**, avec des échanges synchrones (HTTP) et asynchrones (événements Redis Streams), et un **pont MT5 en adaptateur** (patron ports et adaptateurs).
 
 L'application se découpe en **5 services métier derrière une passerelle unique**. **Seul le pont MT5 parle au serveur MetaTrader 5**, qui exécute les ordres et tient les soldes. Le copy trading et les bots n'exécutent rien eux-mêmes : ils passent des ordres par le pont, avec les mêmes contrôles qu'un client.
+
+| Couche | Contenu |
+| --- | --- |
+| Présentation | Application web React (SPA) ; TanStack Query garde en cache les réponses de l'API, le WebSocket met à jour l'écran |
+| Passerelle | trading-gateway : authentification, rôles, limitation de débit, routage, WebSocket |
+| Métier | 5 services NestJS ; dans chacun, modules en couches : contrôleur (HTTP) → service (règles métier) → dépôt (accès aux données) |
+| Intégration | Pont MT5 : l'interface `Mt5Gateway` isole le métier de MT5 ; on change d'implémentation sans toucher aux services |
+| Données | PostgreSQL + TimescaleDB (données et séries), Redis (cache, pub/sub, événements, verrous) |
 
 ```mermaid
 flowchart LR
@@ -101,9 +529,38 @@ Principes retenus :
 - **Événements entre services** par Redis Streams (`deal.opened`, prix, suspensions), Kafka seulement si la charge l'exige plus tard.
 - **Un seul langage métier (TypeScript)** ; .NET uniquement dans le pont, là où l'API Manager de MT5 l'impose.
 
----
+### 4.2 Schéma C4 : contexte et conteneurs
 
-## 3. Composants applicatifs
+Niveau 1, **contexte** : la plateforme, ses utilisateurs et les systèmes avec lesquels elle échange.
+
+```mermaid
+flowchart TB
+  TRADER["👤 Trader / Fournisseur<br/>navigateur web"]
+  ADMIN["👤 Administrateur<br/>back-office"]
+  PLAT["Plateforme de trading<br/>«système étudié»"]
+  MT5["⚙️ Serveur MetaTrader 5<br/>géré par l'équipe SRC"]
+  PRIX["⚙️ Source de prix XAUUSD"]
+  MAIL["⚙️ Service d'envoi d'e-mails"]
+  KYC["⚙️ «complet» Prestataires KYC et paiement"]
+
+  TRADER -->|HTTPS, WSS| PLAT
+  ADMIN -->|HTTPS, réseau autorisé| PLAT
+  PLAT -->|API Manager : comptes, ordres| MT5
+  PRIX -->|cotations| MT5
+  PLAT -->|SMTP| MAIL
+  PLAT -.->|API, webhooks| KYC
+
+  classDef v1 fill:#7FD0F5,stroke:#000,color:#000
+  classDef ext fill:#FFFFFF,stroke:#000,color:#000
+  classDef complet fill:#FFFFFF,stroke:#000,stroke-dasharray:5 5,color:#000
+  class PLAT v1
+  class TRADER,ADMIN,MT5,PRIX,MAIL ext
+  class KYC complet
+```
+
+Niveau 2, **conteneurs** : c'est le diagramme de la section 4.1 (application web, passerelle, 5 services, pont MT5, Keycloak, PostgreSQL, Redis). Le niveau 3, **composants**, correspond aux modules de chaque service (section 4.3) et au [diagramme de classes](diagrammes/10-classes.md).
+
+### 4.3 Composants applicatifs
 
 | Composant | Technologie | Port | Responsabilité | Exigences principales |
 | --- | --- | --- | --- | --- |
@@ -118,7 +575,7 @@ Principes retenus :
 | Keycloak | Keycloak (conteneur) | 8080 | Inscription, connexion OIDC + PKCE, TOTP, rôles `trader`, `provider`, `admin` | AUTH-01 à 05, DEV-AUTH-01 |
 | «complet» Service Conformité et paiements | NestJS | à définir | KYC, questionnaire d'adéquation, dépôts et retraits, webhooks des prestataires | KYC-01 à 03, CPT-04, DEV-PAY-01/02 |
 
-Les ports 3001 à 3005 suivent l'ordre des services ci-dessus : c'est une proposition à confirmer avec l'équipe SRC (voir [points ouverts](#13-points-ouverts)).
+Les ports 3001 à 3005 suivent l'ordre des services ci-dessus : c'est une proposition à confirmer avec l'équipe SRC (voir les [points ouverts](#82-points-ouverts)).
 
 **Le pont MT5.** `Mt5Gateway` est une interface (voir le [diagramme de classes](diagrammes/10-classes.md)) avec trois implémentations, choisies par configuration :
 
@@ -130,9 +587,7 @@ Les ports 3001 à 3005 suivent l'ordre des services ci-dessus : c'est une propos
 
 **Organisation du code** (monorepo) : `apps/web`, `apps/gateway`, `services/*`, `bridge-mt5` (code du service `mt5-gateway`), `packages/shared` (types partagés, dont la liste des événements).
 
----
-
-## 4. Communications entre composants
+### 4.4 Communications entre composants
 
 | De → vers | Protocole | Contenu |
 | --- | --- | --- |
@@ -144,7 +599,7 @@ Les ports 3001 à 3005 suivent l'ordre des services ci-dessus : c'est une propos
 | Pont MT5 → Redis Streams → services | Redis Streams | `deal.opened` et suivants, prix, événements de suspension |
 | Services → PostgreSQL / Redis | Protocoles natifs | Données, cache, verrous |
 
-Le contrat détaillé de l'API (routes, paramètres, schémas, codes de réponse) est le fichier [api/openapi.yaml](api/openapi.yaml) (OpenAPI 3.1, version 1.1.0). **Il fait foi pour les noms de routes** : il précise le tableau de routes du cahier des charges. Le résumé est en [4.1](#41-api-rest-et-temps-réel).
+Le contrat détaillé de l'API (routes, paramètres, schémas, codes de réponse) est le fichier [api/openapi.yaml](api/openapi.yaml) (OpenAPI 3.1, version 1.1.0). **Il fait foi pour les noms de routes** : il précise le tableau de routes du cahier des charges. Le résumé est en [4.5](#45-api-rest-et-temps-réel).
 
 Règles d'échange communes :
 
@@ -156,10 +611,9 @@ Règles d'échange communes :
 
 Parcours d'un ordre copié (S3) : le fournisseur ouvre une position → MT5 la notifie au pont → le pont publie `deal.opened` dans Redis Streams → svc-copy calcule le volume de chaque copieur → il envoie un ordre par copieur au pont, avec une clé d'idempotence → le résultat est écrit dans `copy_executions` et poussé au copieur par WebSocket.
 
+### 4.5 API REST et temps réel
 
-### 4.1 API REST et temps réel
-
-Toutes les routes sont préfixées par `/api/v1` et passent par trading-gateway. Chaque requête porte le jeton Keycloak ; les routes `/admin` exigent le rôle `admin`.
+Contrat réalisé par Paul Desplanques : [api/openapi.yaml](api/openapi.yaml), OpenAPI 3.1, version 1.1.0, lisible dans Swagger UI ou Redoc. Toutes les routes sont préfixées par `/api/v1` et passent par trading-gateway. Chaque requête porte le jeton Keycloak ; les routes `/admin` exigent le rôle `admin`.
 
 | Groupe | Routes principales | Service | Exigences |
 | --- | --- | --- | --- |
@@ -172,217 +626,78 @@ Toutes les routes sont préfixées par `/api/v1` et passent par trading-gateway.
 | Bots | `/bots`, `/bot-instances`, `.../start`, `.../stop`, `.../logs` | svc-bots | BOT-01 à BOT-06 |
 | Notifications | `/notifications`, `.../read`, `/notification-preferences` | svc-notifications | NOT-01, NOT-02 |
 | Back-office | `/admin/dashboard`, `/admin/users`, `PUT` et `DELETE` sur `.../suspension` (utilisateur, copie, bot), `/admin/symbols/{symbol}`, `/admin/audit-logs` | trading-gateway, services concernés | DEV-BO-01 |
-| Exploitation | `/health`, `/metrics` | chaque service | Supervision (section 10) |
+| Exploitation | `/health`, `/metrics` | chaque service | Supervision (section 5.4) |
 
 Points du contrat repris par les séquences :
 
 - **États d'une copie ou d'un bot** (`RunStatus`) : `configured`, `active`, `restarting`, `stopped_by_system`, `stopped`, comme le diagramme d'états-transitions. Il n'y a pas d'état « en pause ».
 - **Création d'un compte démo** : solde initial fixe de 10 000 € et levier du groupe MT5 ; le client ne choisit ni l'un ni l'autre.
 - **Ordres** : un seul point d'entrée, `POST .../orders`, dont le corps varie selon le type (`market`, `limit`, `stop`) ; un refus renvoie son code métier dans `rejectCode`.
-- **Erreurs** : `application/problem+json` avec le champ `code` (section 4).
-- **Temps réel** : OpenAPI ne décrit pas les WebSocket ; le canal `wss://<domaine>/ws/v1` est documenté dans le fichier sous `GET /ws/v1` (connexion avec le même jeton, abonnement aux canaux de la section 4, messages JSON).
+- **Erreurs** : `application/problem+json` avec le champ `code` (section 4.4).
+- **Temps réel** : OpenAPI ne décrit pas les WebSocket ; le canal `wss://<domaine>/ws/v1` est documenté dans le fichier sous `GET /ws/v1` (connexion avec le même jeton, abonnement aux canaux de la section 4.4, messages JSON).
 - **Serveurs** : développement sur `http://localhost:3000/api/v1` ; les domaines de recette et de démo restent à fixer par l'équipe SRC.
 
-Toute modification du contrat passe par une pull request sur `api/openapi.yaml`, et la CI vérifie le schéma (section 11).
----
+Toute modification du contrat passe par une pull request sur `api/openapi.yaml`, et la CI vérifie le schéma (section 7.1).
 
-## 5. Données
+### 4.6 Modèle objet
 
-PostgreSQL 16 stocke les utilisateurs, comptes, copies, bots, statistiques et une copie de l'historique. Les tables « série » (`account_snapshots`, `price_bars`) sont des hypertables TimescaleDB, avec des agrégats continus M1 → MN pour les bougies (PRX-04). Le modèle complet compte 21 tables : 14 en V1, 7 ajoutées par migration pour le produit complet, sans toucher aux tables de la V1.
+Le [diagramme de classes](diagrammes/10-classes.md) décrit le modèle métier : `User`, `TradingAccount`, `ProviderProfile`, `CopySubscription`, `BotInstance`, `Notification`, `AuditLog`… avec leurs attributs et leurs **méthodes**, que les diagrammes de séquence appellent (section 3.3). L'interface `Mt5Gateway` et ses trois implémentations (`FauxMt5Gateway`, `MetaApiGateway`, `ManagerApiGateway`) y sont représentées par une relation de réalisation.
 
-- Classes, méthodes et interface du pont : [diagramme de classes](diagrammes/10-classes.md).
-- Tables, clés primaires et étrangères : [MLD](diagrammes/11-mld.md).
-- Migrations versionnées dans le dépôt, appliquées automatiquement au déploiement (ORM à choisir : voir [points ouverts](#13-points-ouverts)).
-- `audit_log` : ajout seul, jamais modifié ; conservé 30 jours en démo, 5 ans en produit complet (DEV-REG-02).
-- Identifiants MT5 : seul le login est stocké ; les mots de passe trader et investisseur sont affichés une seule fois (DEV-CPT-01).
+### 4.7 Modèle de données
 
----
+PostgreSQL 16 stocke les utilisateurs, comptes, copies, bots, statistiques et une copie de l'historique. MT5 reste la source de vérité pour les soldes et les positions. Les tables « série » (`account_snapshots`, `price_bars`) sont des hypertables TimescaleDB, avec des agrégats continus de M1 à MN pour les bougies (PRX-04). Le modèle compte 21 tables : 14 en V1, 7 ajoutées par migration pour le produit complet, sans modifier celles de la V1.
 
-## 6. Cas d'utilisation détaillés
-
-Chaque cas est décrit en trois parties : le **scénario** nominal, les **écarts** (variantes et erreurs, numérotés d'après l'étape où ils surviennent) et les **règles** à respecter. Les diagrammes de ces cas restent disponibles dans le dossier [`diagrammes/`](diagrammes/).
-
-### 6.1 S'inscrire et se connecter (TOTP)
-
-Acteurs : Visiteur (inscription), Utilisateur inscrit (connexion). Systèmes : Keycloak, Service e-mail. Séquence : [S1](diagrammes/13-sequence-s1-inscription.md).
-
-**Scénario**
-
-1. Le visiteur clique sur « Créer un compte » ; l'application le redirige vers la page d'inscription Keycloak.
-2. Il saisit son e-mail et un mot de passe ; Keycloak vérifie la politique de mot de passe.
-3. Keycloak envoie un e-mail de confirmation par le service e-mail.
-4. Le visiteur clique sur le lien : son adresse est confirmée.
-5. Il se connecte : l'application lance le flux OIDC Authorization Code + PKCE vers Keycloak.
-6. Il saisit son e-mail et son mot de passe sur la page Keycloak.
-7. À la première connexion, Keycloak affiche un QR code ; l'utilisateur l'ajoute à son application d'authentification et saisit le premier code TOTP.
-8. Keycloak renvoie un code d'autorisation, que l'application échange contre un jeton d'accès et un jeton de rafraîchissement.
-9. La passerelle vérifie le jeton ; le service Trading crée l'utilisateur dans la base à sa première connexion (`User.creerDepuisJeton`).
-10. L'utilisateur arrive sur « Mes comptes ».
-
-**Écarts**
-
-- 2a. Le mot de passe ne respecte pas la politique : Keycloak affiche la règle et redemande.
-- 3a. L'e-mail n'est pas reçu ou le lien a expiré : l'utilisateur demande un nouvel e-mail (AUTH-05), retour à l'étape 4.
-- 5a. L'adresse n'est pas confirmée : la connexion est refusée et le renvoi de l'e-mail est proposé.
-- 6a. Mot de passe oublié : réinitialisation par e-mail via Keycloak (AUTH-05).
-- 6b. Cinq échecs consécutifs : le compte est bloqué 15 minutes (AUTH-04).
-- 7a. Connexions suivantes : pas de QR code, seul le code TOTP est demandé.
-- 8a. Connexion depuis un appareil inconnu : un e-mail d'alerte « nouvel appareil » est envoyé (AUTH-04, NOT-01).
-- À tout moment : l'utilisateur se déconnecte, ce qui ferme aussi sa session Keycloak (AUTH-05).
-
-**Règles**
-
-- Aucun mot de passe ne transite par nos services (DEV-AUTH-01).
-- Le TOTP est obligatoire et enrôlé à la première connexion (AUTH-02).
-- Tous les cas sauf l'inscription exigent une connexion avec TOTP.
-- Les rôles `trader`, `provider` et `admin` sont définis dans Keycloak et vérifiés par la passerelle sur chaque route (DEV-AUTH-02).
-- L'utilisateur peut demander la suppression de son compte et de ses comptes démo (DEV-AUTH-03, RGPD).
-
-### 6.2 Analyser l'état de ses comptes
-
-Acteur : Trader. Systèmes : Serveur MT5, Keycloak.
-
-**Scénario**
-
-1. Le trader connecté ouvre « Mes comptes » : il voit tous ses comptes démo (ANA-01).
-2. Il choisit un compte : le tableau de bord affiche en temps réel le solde, l'équité, la marge, les positions et le P&L ouvert et réalisé (ANA-02), mis à jour par le canal WebSocket `account:{id}`.
-3. Il ouvre l'analyse : la courbe d'équité et les statistiques s'affichent (ANA-03), calculées par `TradingAccount.getStats(periode)`.
-4. Il choisit la période (jour, semaine, mois) : rendement, taux de réussite, gains et pertes moyens, profit factor, drawdown maximal et répartition par symbole sont recalculés pour cette période.
-
-**Écarts**
-
-- 1a. Le trader n'a aucun compte : la page l'invite à créer un compte démo.
-- 2a. Le serveur MT5 ne répond pas : les dernières valeurs connues restent affichées avec un bandeau, et l'API renvoie `MT5_UNAVAILABLE`.
-- 3a. Le compte n'a encore aucune position clôturée : les statistiques sont vides et un message l'explique.
-- 3b. Le trader consulte l'historique paginé de ses opérations et l'exporte en CSV (CPT-03).
-- 4a. Il compare deux comptes ou deux périodes, et exporte en CSV ou PDF (ANA-04, P3).
-- 4b. «complet» Compte réel : il télécharge son relevé mensuel (DEV-REG-02).
-
-**Règles**
-
-- Un instantané de chaque compte (solde, équité, marge) est enregistré chaque minute (DEV-ANA-01).
-- Les statistiques sont recalculées à chaque clôture de position (`AccountStats.calculer`, DEV-ANA-01).
-- Les mêmes calculs servent aux profils fournisseurs et au suivi des bots (ANA-05).
-- Un trader ne voit que ses propres comptes : contrôle d'appartenance sur chaque route `/accounts/{id}`.
-- Les gains et pertes sont signalés par un signe + ou −, pas seulement par la couleur.
-- Les indicateurs sont validés sur un jeu de trades connu (critère d'acceptation de la V1).
-
-### 6.3 Passer et gérer des ordres
-
-Acteur : Trader. Systèmes : Serveur MT5, Keycloak. Séquence : [S2](diagrammes/14-sequence-s2-ordre.md).
-
-**Scénario**
-
-1. Le trader choisit un compte et un symbole ; le prix s'affiche en temps réel (PRX-03).
-2. Il remplit le ticket : type (marché, limite ou stop), sens, volume, et éventuellement SL et TP (TRD-01).
-3. L'application envoie l'ordre avec une clé d'idempotence ; la passerelle vérifie le jeton et la limite de débit.
-4. Le service vérifie que le compte lui appartient et que la marge est suffisante, puis appelle `TradingAccount.passerOrdre` ; le pont transmet l'ordre à MT5.
-5. MT5 exécute l'ordre : la position s'affiche et une notification « ordre exécuté » est envoyée (NOT-01).
-6. La marge utilisée, la marge libre, le niveau de marge et le P&L sont recalculés à chaque tick et poussés par WebSocket (TRD-03).
-7. Le trader modifie le SL ou le TP, ou clôture la position totalement ou partiellement (TRD-02).
-
-**Écarts**
-
-- 1a. Le marché est fermé : le prix est figé, un bandeau « marché fermé » s'affiche et les boutons d'ordre sont désactivés (PRX-08).
-- 2a. Le trader ajoute un trailing stop (TRD-01, P3).
-- 3a. Plus de 10 ordres par seconde sur le compte : la passerelle refuse avec 429.
-- 3b. Double clic ou requête rejouée : la même clé d'idempotence renvoie le résultat déjà enregistré, sans seconde position (DEV-TRD-02).
-- 4a. Marge insuffisante : l'ordre est refusé avec `INSUFFICIENT_MARGIN` (422).
-- 4b. Le pont MT5 est indisponible : l'ordre n'est pas envoyé et l'API renvoie `MT5_UNAVAILABLE`.
-- 4c. «complet» Le contrôle de risque refuse l'ordre : limite d'exposition, compte bloqué ou levier ESMA dépassé (DEV-RSK-01).
-- 6a. Le niveau de marge devient trop bas : MT5 déclenche l'appel de marge puis le stop-out, et notre service notifie le trader (TRD-04). «complet» Stop-out à 50 % et protection contre le solde négatif.
-
-**Règles**
-
-- Toute exécution passe par le pont MT5 : aucun service n'écrit lui-même une position (DEV-TRD-01).
-- Chaque ordre porte une clé d'idempotence (DEV-TRD-02).
-- Le levier dépend du groupe MT5 : 30:1 sur le forex majeur, 20:1 sur l'or (CPT-02).
-- XAUUSD est disponible pour tous les comptes démo, au même prix (PRX-06).
-- Moins d'une seconde entre le clic et la confirmation, au 95e centile.
-- Les refus suivent le format RFC 9457 avec un code métier.
-
-### 6.4 Publier son profil de fournisseur
-
-Acteurs : Fournisseur (un trader), Trader copieur. Système : Keycloak.
-
-**Scénario**
-
-1. Le trader connecté choisit le compte à publier.
-2. Il active le rôle fournisseur sur ce compte ; le rôle `provider` lui est attribué dans Keycloak (CPY-01, DEV-AUTH-02).
-3. Il rédige la description de sa stratégie.
-4. Les statistiques du profil sont calculées avec les mêmes règles que l'analyse de compte : performance, drawdown maximal, ancienneté, nombre de copieurs (CPY-01, ANA-05).
-5. `ProviderProfile.publier` rend le profil visible dans le catalogue des fournisseurs.
-6. Les traders consultent le catalogue, le trient, le filtrent et peuvent copier ce fournisseur.
-
-**Écarts**
-
-- 5a. Le compte est piloté par un bot : le profil porte un badge « bot » (BOT-05).
-- 5b. «complet» Compte réel : le fournisseur définit son taux de commission (CPY-04) et accepte les règles d'information sur les performances.
-- 7. Le fournisseur masque ou retire son profil (`ProviderProfile.retirer`) : toutes les copies en cours sont arrêtées et les copieurs sont notifiés (NOT-01).
-
-**Règles**
-
-- Le fournisseur est un trader qui a activé le rôle fournisseur : il garde tous les cas du trader.
-- Le fournisseur n'arrête pas les copies une par une : seul le copieur arrête sa copie (CPY-05). Retirer le profil arrête toutes les copies.
-- En V1 démo, la commission est calculée et affichée, mais jamais versée (CPY-06).
-
-### 6.5 Suspendre un compte, une copie ou un bot
-
-Acteurs : Administrateur ; «complet» Gestionnaire de risque. Trader notifié. Systèmes : Serveur MT5, Keycloak. Séquence : [S5](diagrammes/15-sequence-s5-suspension.md).
-
-**Scénario**
-
-1. L'administrateur se connecte avec TOTP au back-office, accessible seulement depuis le réseau autorisé.
-2. Il recherche l'utilisateur, la copie ou le bot et consulte la fiche utilisateur : comptes, opérations, journal d'audit (BO-01).
-3. Il choisit « Suspendre » et saisit le motif.
-4. Selon la cible :
-   - un utilisateur : `User.suspendre` suspend chacun de ses comptes, dont le trading est désactivé sur MT5, puis arrête ses copies et ses bots ;
-   - une copie : `CopySubscription.arreterParSysteme` ;
-   - un bot : `BotInstance.arreterParSysteme`.
-5. L'action est tracée dans le journal d'audit (`AuditLog.tracer`).
-6. Le trader est notifié par e-mail et dans l'application (NOT-01).
-
-**Écarts**
-
-- 4a. L'administrateur choisit aussi de clôturer les positions ouvertes.
-- 4b. «complet» Compte réel : un deuxième responsable valide la suspension avant qu'elle soit exécutée.
-- 7. L'administrateur lève la suspension d'un utilisateur : le trading est réactivé sur MT5 et la levée est tracée. Les copies et les bots arrêtés ne redémarrent pas seuls : le trader les relance.
-
-**Règles**
-
-- Chaque action d'un administrateur est tracée dans l'audit (DEV-BO-01).
-- Une copie ou un bot suspendu passe à l'état « Arrêtée par le système » ([états-transitions](diagrammes/08-etats-transitions.md)).
-- Les routes `/admin/*` exigent le rôle `admin` et un accès réseau restreint par l'équipe SRC.
-- Le journal d'audit n'est jamais modifié ; il est conservé 30 jours en démo, 5 ans en produit complet (DEV-REG-02).
-
----
-
-## 7. Diagrammes de séquence
-
-Les six scénarios de référence du cahier des charges sont décrits en Mermaid. **Chaque message envoyé à un objet est une méthode du [diagramme de classes](diagrammes/10-classes.md)** : les participants `utilisateur : User`, `compte : TradingAccount`, `copie : CopySubscription`… sont des instances de ces classes, et `«interface» Mt5Gateway` est le pont MT5.
-
-| Scénario | Diagramme | Méthodes du diagramme de classes utilisées |
-| --- | --- | --- |
-| S1 — Inscription et première connexion avec TOTP | [13-sequence-s1-inscription.md](diagrammes/13-sequence-s1-inscription.md) | `User.creerDepuisJeton`, `User.ouvrirCompte`, `Mt5Gateway.creerCompte` |
-| S2 — Passer un ordre et suivre la position | [14-sequence-s2-ordre.md](diagrammes/14-sequence-s2-ordre.md) | `TradingAccount.passerOrdre`, `modifierPosition`, `cloturerPosition` ; `RiskLimit.verifier` «complet» ; `Notification.envoyer` ; `AccountStats.calculer` ; `Mt5Gateway.envoyerOrdre`, `modifierPosition`, `cloturerPosition`, `lireCompte` |
-| S3 — Activer une copie et répliquer un ordre | [09-sequence.md](diagrammes/09-sequence.md) | `CopySubscription.activer`, `repliquer`, `arreter`, `arreterParSysteme` ; `CopyMandate.estValide` et `Commission.calculer` «complet» ; `TradingAccount.passerOrdre` ; `Mt5Gateway.envoyerOrdre` |
-| S4 — Bot : signal, ordre et arrêt sur perte max | [09-sequence.md](diagrammes/09-sequence.md) | `BotInstance.demarrer`, `calculerSignal`, `journaliser`, `arreter`, `arreterParSysteme` ; `TradingAccount.passerOrdre` ; `Mt5Gateway.envoyerOrdre` |
-| S5 — Suspension par un administrateur | [15-sequence-s5-suspension.md](diagrammes/15-sequence-s5-suspension.md) | `User.suspendre`, `leverSuspension` ; `TradingAccount.suspendre`, `leverSuspension`, `cloturerPosition` ; `CopySubscription.arreterParSysteme` ; `BotInstance.arreterParSysteme` ; `AuditLog.tracer` ; `Notification.envoyer` ; `Mt5Gateway.desactiverTrading`, `reactiverTrading`, `cloturerPosition` |
-| S6 — Dépôt et retrait «complet» | [16-sequence-s6-depot-retrait.md](diagrammes/16-sequence-s6-depot-retrait.md) | `TradingAccount.deposer`, `demanderRetrait` ; `PaymentMethod.verifier` ; `Transaction.confirmer`, `valider` ; `AuditLog.tracer` ; `Mt5Gateway.crediter`, `debiter`, `lireCompte` |
-
-Méthodes du diagramme de classes qui n'interviennent dans aucun des six scénarios de référence, et le cas où elles servent :
-
-| Méthode | Cas où elle sert |
+| Livrable | Contenu |
 | --- | --- |
-| `TradingAccount.getStats` | Analyser l'état de ses comptes (6.2) |
-| `TradingAccount.reinitialiser` | Réinitialiser un compte démo (CPT-01) |
-| `User.supprimer` | Supprimer son compte (DEV-AUTH-03) |
-| `ProviderProfile.publier`, `retirer` | Publier ou retirer son profil de fournisseur (6.4) |
-| `CopyMandate.revoquer` | «complet» Révoquer le mandat de copie (CPY-07) |
+| [MCD (Merise)](diagrammes/17-mcd.md) | Entités, propriétés, associations et cardinalités Merise |
+| [MLD](diagrammes/11-mld.md) | Tables, clés primaires et étrangères |
+| [Dictionnaire de données](annexes/dictionnaire-de-donnees.md) | Chaque colonne : type, contraintes, description |
+| [Script SQL](annexes/schema.sql) | Création des 21 tables sur PostgreSQL 16, testée ; version indicative en attendant les migrations de l'ORM |
+
+Règles de données :
+
+- Montants en `NUMERIC` (jamais de nombre à virgule flottante), dates en `TIMESTAMPTZ` en UTC.
+- Migrations versionnées dans le dépôt, appliquées automatiquement au déploiement (ORM à choisir : voir les [points ouverts](#82-points-ouverts)).
+- `audit_log` : ajout seul, un trigger refuse toute modification ; conservé 30 jours en démo, 5 ans en produit complet (DEV-REG-02).
+- Identifiants MT5 : seul le login est stocké ; les mots de passe trader et investisseur sont affichés une seule fois (DEV-CPT-01).
+- Idempotence en base : une réplication est unique par copie et par ticket source (`copy_executions`).
+
+### 4.8 Choix technologiques
+
+| Besoin | Choix | Pourquoi | Alternatives écartées |
+| --- | --- | --- | --- |
+| Interface web | React + Vite + TypeScript | Écosystème le plus large, typage partagé avec le back, build rapide | Angular (plus lourd à prendre en main), Vue (moins utilisé par l'équipe) |
+| Données côté client | TanStack Query | Cache et resynchronisation des données serveur sans code maison | Redux (beaucoup de code pour le même résultat) |
+| Graphiques de prix | Lightweight Charts | Gratuit, conçu pour les bougies financières, léger | Chart.js (pas fait pour la finance), widget TradingView (pas maîtrisable) |
+| Services | NestJS (Node.js, TypeScript) | Structure en modules, injection de dépendances, OpenAPI et WebSocket intégrés, même langage que le front | Express seul (pas de structure), Spring Boot (second langage pour toute l'équipe) |
+| Pont MT5 | C# / .NET 8 | Imposé : l'API Manager MT5 est une bibliothèque Windows .NET | — |
+| Base de données | PostgreSQL 16 + TimescaleDB | Relationnel et transactionnel pour le registre, séries temporelles dans la même base | MongoDB (pas de transactions fortes entre documents), InfluxDB (deuxième base à gérer) |
+| Cache et événements | Redis 7 (cache, pub/sub, Streams) | Un seul outil pour le cache, la diffusion WebSocket entre instances et les événements | RabbitMQ ou Kafka (un outil de plus, surdimensionné pour la V1) |
+| Identité | Keycloak | OIDC, PKCE, TOTP et rôles standard ; aucun mot de passe chez nous | Authentification maison (risquée), Auth0 (payant, données hors de l'école) |
+| Conteneurs | Docker + Docker Compose | Même environnement du poste au serveur, simple à livrer à l'équipe SRC | Kubernetes (gardé pour le produit complet) |
+| Intégration continue | GitHub Actions | Le code est sur GitHub, gratuit pour le projet | GitLab CI (autre plateforme) |
+| Tests | Vitest, xUnit, Testcontainers, Playwright, k6 | Rapides, gratuits, couvrent unitaire, intégration, bout en bout et charge | Jest (plus lent), Cypress (un seul moteur de navigateur), JMeter (plus lourd) |
+| Diagrammes | Mermaid dans le dépôt | Versionnés avec le code, relus en pull request, affichés par GitHub | Visual Paradigm ou draw.io (fichiers binaires difficiles à relire) |
+| ORM | À choisir : Prisma ou TypeORM | Voir les [points ouverts](#82-points-ouverts) | — |
+
+### 4.9 Décisions d'architecture
+
+| # | Décision | Pourquoi | Alternative écartée |
+| --- | --- | --- | --- |
+| D1 | Passerelle unique NestJS devant 5 services | Un seul point de contrôle du jeton, des rôles et du débit | Exposer chaque service |
+| D2 | Pont MT5 derrière l'interface `Mt5Gateway` | Développer sans serveur MT5 (MetaApi, faux MT5), puis basculer sur l'API Manager sans toucher aux services | Appeler MT5 depuis chaque service |
+| D3 | TypeScript partout, .NET seulement dans le pont | Un seul langage pour l'équipe ; l'API Manager MT5 est une bibliothèque Windows | Tout en .NET |
+| D4 | Keycloak pour l'identité | OIDC, PKCE et TOTP standard, aucun mot de passe chez nous | Authentification maison |
+| D5 | PostgreSQL + TimescaleDB, MT5 source de vérité | Une seule base pour le registre et les séries temporelles | Base de séries temporelles séparée |
+| D6 | Redis Streams pour les événements | Suffit pour la V1, déjà présent pour le cache | Kafka, gardé pour plus tard |
+| D7 | Copy trading et bots en services maison | MT5 ne fournit pas le copy trading clé en main pour un broker | Expert Advisors dans des terminaux MT5 |
+| D8 | Services sans état, 2 instances | Reprise en moins d'une minute | Une instance par service |
 
 ---
 
-## 8. Déploiement
+## 5. Infrastructure et déploiement
+
+### 5.1 Diagramme de déploiement
 
 Le diagramme complet est dans [12-deploiement.md](diagrammes/12-deploiement.md) (réalisé par Paul Desplanques). L'équipe SRC installe les nœuds ; l'équipe DEV livre les artefacts.
 
@@ -395,6 +710,10 @@ Le diagramme complet est dans [12-deploiement.md](diagrammes/12-deploiement.md) 
 | Hôte données (Données) | VM Linux, Docker | PostgreSQL 16 + TimescaleDB, Redis 7 | 5432, 6379 — internes |
 | Hôte supervision (Administration) | VM Linux, Docker | Prometheus, Grafana, Loki, sauvegarde | 9090, 3000, 3100 — VPN uniquement |
 
+Systèmes externes : source de prix XAUUSD (sortie 443), service d'envoi d'e-mails (sortie 587), MetaApi en développement (sortie 443). «complet» Prestataires KYC et de paiement : API sortante en 443, webhooks entrants en 443 depuis leurs adresses IP.
+
+### 5.2 Environnements
+
 | Environnement | Où | Particularité |
 | --- | --- | --- |
 | Développement | Poste de chaque développeur, docker-compose local | MT5 remplacé par MetaApi ou par le faux MT5 |
@@ -402,11 +721,83 @@ Le diagramme complet est dans [12-deploiement.md](diagrammes/12-deploiement.md) 
 | Démo (V1) | Infrastructure de l'équipe SRC | Déploiement sur validation manuelle ; utilisé en soutenance |
 | «complet» Production | Hébergeur dans l'UE, deux zones de disponibilité | Orchestrateur de conteneurs, MT5 démo et réel séparés, anti-DDoS et WAF, bases répliquées |
 
-Systèmes externes : source de prix XAUUSD (sortie 443), service d'envoi d'e-mails (sortie 587), MetaApi en développement (sortie 443). «complet» Prestataires KYC et de paiement : API sortante en 443, webhooks entrants en 443 depuis leurs adresses IP.
+### 5.3 Pipeline CI/CD
+
+Pipeline GitHub Actions, sur chaque pull request puis sur `main` : lint et formatage → tests unitaires et d'intégration → build des images Docker et scan Trivy → publication dans le registre (tag de version + SHA du commit) → déploiement automatique en recette → tests Playwright sur la recette. Le déploiement en démo se fait sur validation manuelle.
+
+```mermaid
+flowchart LR
+  PR["Pull request"] --> LINT["Lint et formatage"]
+  LINT --> TESTS["Tests unitaires<br/>et d'intégration"]
+  TESTS --> BUILD["Build des images<br/>+ scan Trivy"]
+  BUILD --> REG["Registre<br/>tag version + SHA"]
+  REG -->|fusion sur main| REC["Déploiement<br/>en recette"]
+  REC --> E2E["Tests Playwright<br/>sur la recette"]
+  E2E -->|validation manuelle| DEMO["Déploiement<br/>en démo"]
+
+  classDef v1 fill:#7FD0F5,stroke:#000,color:#000
+  class PR,LINT,TESTS,BUILD,REG,REC,E2E,DEMO v1
+```
+
+Livraison à l'équipe SRC : un `docker-compose.yml` par environnement, un `.env.example`, la liste des ports et des flux de chaque service, l'export JSON du realm Keycloak, et une procédure de retour arrière (redéploiement du tag précédent).
+
+### 5.4 Supervision, journaux et sauvegardes
+
+Chaque service expose `/health` et `/metrics` (format Prometheus) et écrit des journaux JSON avec un identifiant de corrélation. L'équipe SRC fournit Prometheus, Grafana, Loki, les alertes et les sauvegardes ; l'équipe DEV fournit les points de mesure.
+
+| Cible V1 | Seuil | Mesure |
+| --- | --- | --- |
+| Exécution d'un ordre | < 1 s du clic à la confirmation (p95) | Métrique `order_latency_seconds` |
+| Réplication copy trading | < 1 s entre l'ordre source et l'ordre copié (p95) | Colonne `copy_executions.latence` et métrique |
+| Prix affiché | < 1 s après réception par MT5 | Métrique `price_push_lag_seconds` |
+| Charge | 50 utilisateurs, 10 bots et 20 copies en même temps, 0 erreur | Test k6 |
+| Disponibilité | Services sans état, 2 instances minimum, reprise < 1 min | Test de panne |
+
+«complet» Cibles de production : ordre exécuté en moins de 300 ms, prix poussé en moins de 100 ms côté serveur, 10 000 utilisateurs connectés au lancement, disponibilité de 99,9 %, aucun ordre perdu.
+
+| Sujet | V1 | «complet» |
+| --- | --- | --- |
+| Journaux | JSON avec identifiant de corrélation, centralisés dans Loki, conservés 30 jours | Inaltérables, conservés 5 ans |
+| Alertes | Toute panne déclenche une alerte en moins de 2 minutes (Grafana, équipe SRC) | Idem, astreinte |
+| Sauvegarde de la base | Chaque nuit, copie chiffrée hors du serveur | Continue (journaux de transactions) + copie hors site immuable |
+| Sauvegarde des serveurs | Points de contrôle Hyper-V | Images régulières |
+| Reprise | Restauration de la base démontrée en recette ; une sauvegarde ne compte que si elle a été restaurée | Plan de reprise après sinistre testé |
 
 ---
 
-## 9. Sécurité
+## 6. Sécurité
+
+### 6.1 Authentification et autorisations
+
+- **Authentification** par Keycloak : OIDC Authorization Code + PKCE, TOTP obligatoire dès la première connexion, blocage de 15 minutes après 5 échecs, alerte e-mail sur un nouvel appareil. Aucun mot de passe ne transite par nos services.
+- **Autorisation à deux niveaux** : la passerelle vérifie le jeton et le rôle sur chaque route ; chaque service revérifie le rôle et la **propriété** de la ressource (un trader n'accède qu'à ses comptes, ses copies et ses bots).
+- **Rôles Keycloak** : `trader` (tout utilisateur inscrit), `provider` (ajouté quand le trader publie un profil), `admin`. «complet» `conformite`, `risque`.
+
+### 6.2 Matrice des droits
+
+✓ : autorisé ; « les siens » : seulement sur ses propres ressources ; — : interdit.
+
+| Action | Visiteur | Trader | Fournisseur | Administrateur |
+| --- | --- | --- | --- | --- |
+| Voir l'accueil et les prix publics | ✓ | ✓ | ✓ | ✓ |
+| S'inscrire | ✓ | — | — | — |
+| Créer, réinitialiser, exporter un compte démo (5 au maximum) | — | les siens | les siens | — |
+| Passer, modifier, clôturer des ordres | — | les siens | les siens | — |
+| Consulter l'analyse d'un compte | — | les siens | les siens | lecture, depuis la fiche utilisateur |
+| Publier ou retirer un profil fournisseur | — | ✓ (devient fournisseur) | le sien | — |
+| Consulter le catalogue et copier un fournisseur | — | ✓ | ✓ | — |
+| Arrêter une copie | — | les siennes | les siennes (en tant que copieur) | suspendre n'importe laquelle |
+| Activer, arrêter un bot | — | les siens | les siens | suspendre n'importe lequel |
+| Notifications et préférences | — | les siennes | les siennes | les siennes |
+| Supprimer son compte | — | ✓ | ✓ | — |
+| Back-office : utilisateurs, symboles, tableau de bord | — | — | — | ✓ |
+| Suspendre ou réactiver un utilisateur | — | — | — | ✓ (tracé dans l'audit) |
+| Consulter le journal d'audit | — | — | — | ✓ |
+| «complet» Valider un KYC ou un retrait | — | — | — | rôle `conformite`, double validation |
+
+Règles : le fournisseur garde tous les droits du trader. L'administrateur ne passe jamais d'ordre à la place d'un client. Un fournisseur ne peut pas arrêter la copie d'un copieur ; seul le retrait de son profil arrête toutes ses copies.
+
+### 6.3 Protection des données et secrets
 
 | Sujet | Mesure | Où |
 | --- | --- | --- |
@@ -423,25 +814,46 @@ Systèmes externes : source de prix XAUUSD (sortie 443), service d'envoi d'e-mai
 
 «complet» En plus : données personnelles et documents KYC chiffrés au repos et réservés au rôle conformité ; aucune donnée de carte chez nous, seulement les jetons du prestataire ; double validation et audit pour les retraits et les actions sensibles ; nouvelle saisie du TOTP avant un retrait, un changement de moyen de paiement ou la signature d'un mandat ; test d'intrusion externe avant le lancement puis chaque année.
 
+### 6.4 RGPD
+
+| Point | V1 démo |
+| --- | --- |
+| Données personnelles collectées | E-mail ; identifiant Keycloak ; adresse IP et appareil (alertes de sécurité, journal d'audit). Les données de trading sont fictives |
+| Finalité et base légale | Fournir le service de démonstration (exécution du service demandé) ; sécurité du compte (intérêt légitime) |
+| Minimisation | Ni nom, ni téléphone, ni adresse en V1 ; mot de passe et TOTP chez Keycloak ; seul le login MT5 est stocké |
+| Durées de conservation | Données du compte : tant que le compte existe ; journaux techniques et audit : 30 jours |
+| Droit d'accès et de portabilité | `GET /me` et export CSV de l'historique (CPT-03) |
+| Droit de rectification | Changement d'e-mail par Keycloak |
+| Droit à l'effacement | `DELETE /me` (DEV-AUTH-03) : suppression de l'utilisateur, de ses comptes démo et de ses données ; dans l'audit, l'auteur devient anonyme |
+| Hébergement et sous-traitants | Serveurs de l'école ; service d'envoi d'e-mails ; MetaApi en développement, avec des comptes de test seulement |
+| Sécurité | Section 6.3 : HTTPS, accès par rôle, secrets hors du dépôt |
+
+«complet» : registre des traitements, données KYC et documents d'identité chiffrés au repos et réservés au rôle conformité, conservation réglementaire (audit et relevés 5 ans), hébergement dans l'UE, aucune donnée de carte chez nous (jetons du prestataire).
+
+### 6.5 Analyse des risques OWASP Top 10
+
+Référence : OWASP Top 10, édition 2021. Niveau de risque estimé pour la plateforme, après les mesures.
+
+| Risque OWASP | Exemple sur la plateforme | Mesures | Risque résiduel |
+| --- | --- | --- | --- |
+| A01 Contrôle d'accès défaillant | Lire ou trader sur le compte d'un autre en changeant l'identifiant dans l'URL | Rôle vérifié par la passerelle, propriété revérifiée par chaque service, tests d'intégration sur les accès interdits | Faible |
+| A02 Défaillances cryptographiques | Interception des jetons ou des identifiants MT5 | HTTPS partout (TLS 1.2 minimum), HSTS, mots de passe MT5 jamais stockés ; «complet» chiffrement au repos | Faible |
+| A03 Injection | Injection SQL dans un filtre, script dans une description de profil | DTO validés (class-validator), requêtes paramétrées par l'ORM, React échappe l'affichage, CSP | Faible |
+| A04 Conception non sécurisée | Double ordre par double clic, bot qui perd sans limite | Idempotence, limites de débit, perte maximale obligatoire, arrêt après 3 plantages ; «complet» double validation des retraits | Faible |
+| A05 Mauvaise configuration | Port de base de données ouvert, mode debug en production | Pare-feu refus par défaut (SRC), images minimales, en-têtes CSP et HSTS, configuration par environnement | Moyen (dépend de l'infrastructure) |
+| A06 Composants vulnérables | Faille dans une dépendance npm ou une image Docker | npm audit, Trivy et Dependabot en CI ; aucune vulnérabilité critique acceptée | Moyen |
+| A07 Authentification défaillante | Vol de mot de passe, force brute | Keycloak, TOTP obligatoire, blocage après 5 échecs, alerte nouvel appareil | Faible |
+| A08 Intégrité du logiciel et des données | Image modifiée, webhook falsifié | Branche `main` protégée, revue obligatoire, images taguées par SHA ; «complet» webhooks signés et liste blanche d'IP | Faible |
+| A09 Journalisation insuffisante | Suspension ou action d'administrateur sans trace | `audit_log` en ajout seul, journaux centralisés, alerte en moins de 2 minutes | Faible |
+| A10 Falsification de requête côté serveur (SSRF) | Faire appeler une adresse interne au serveur | Aucun appel vers une URL fournie par l'utilisateur ; destinations fixées par configuration ; sorties filtrées par le pare-feu | Faible |
+
+Vérification : scan OWASP ZAP sur la recette, test d'intrusion par l'équipe SRC avant la soutenance.
+
 ---
 
-## 10. Supervision et exploitation
+## 7. Qualité et maintenance
 
-Chaque service expose `/health` et `/metrics` (format Prometheus) et écrit des journaux JSON avec un identifiant de corrélation. L'équipe SRC fournit Prometheus, Grafana, Loki, les alertes et les sauvegardes ; l'équipe DEV fournit les points de mesure.
-
-| Cible V1 | Seuil | Mesure |
-| --- | --- | --- |
-| Exécution d'un ordre | < 1 s du clic à la confirmation (p95) | Métrique `order_latency_seconds` |
-| Réplication copy trading | < 1 s entre l'ordre source et l'ordre copié (p95) | Colonne `copy_executions.latence` et métrique |
-| Prix affiché | < 1 s après réception par MT5 | Métrique `price_push_lag_seconds` |
-| Charge | 50 utilisateurs, 10 bots et 20 copies en même temps, 0 erreur | Test k6 |
-| Disponibilité | Services sans état, 2 instances minimum, reprise < 1 min | Test de panne |
-
-«complet» Cibles de production : ordre exécuté en moins de 300 ms, prix poussé en moins de 100 ms côté serveur, 10 000 utilisateurs connectés au lancement, disponibilité de 99,9 %, aucun ordre perdu.
-
----
-
-## 11. Qualité, CI/CD et livraison
+### 7.1 Stratégie de tests
 
 | Niveau | Outil | Cible |
 | --- | --- | --- |
@@ -452,30 +864,98 @@ Chaque service expose `/health` et `/metrics` (format Prometheus) et écrit des 
 | Charge | k6 | Scénario des exigences non fonctionnelles |
 | Sécurité | npm audit, Trivy, OWASP ZAP | 0 vulnérabilité critique |
 
-Pipeline GitHub Actions, sur chaque pull request puis sur `main` : lint et formatage → tests unitaires et d'intégration → build des images Docker et scan Trivy → publication dans le registre (tag de version + SHA du commit) → déploiement automatique en recette → tests Playwright sur la recette. Le déploiement en démo se fait sur validation manuelle.
+Chaque pull request doit garder la CI verte ; un bug corrigé reçoit un test qui le reproduit.
+
+### 7.2 Cahier de recette
+
+Les critères d'acceptation de la V1 deviennent les cas de recette. Ils sont exécutés en recette puis devant le jury ; la colonne **Équipe** indique qui prépare la preuve.
+
+| # | Cas de recette | Résultat attendu | Preuve | Équipe | État |
+| --- | --- | --- | --- | --- | --- |
+| R01 | Un visiteur s'inscrit en HTTPS, active le TOTP, crée un compte démo et passe un ordre sur XAUUSD (S1, S2) | Compte à 10 000 €, ordre exécuté, position affichée | Test Playwright + démonstration | DEV + SRC | À exécuter |
+| R02 | Le prix et le P&L évoluent sans recharger la page | Mise à jour en moins de 1 s | Métrique `price_push_lag_seconds` | DEV | À exécuter |
+| R03 | Un compte copieur réplique l'ouverture et la clôture d'une position du fournisseur (S3) | Réplication en moins de 1 s | `copy_executions.latence_ms` | DEV | À exécuter |
+| R04 | La page d'analyse affiche courbe d'équité, drawdown maximal, taux de réussite et profit factor | Valeurs justes sur un jeu de trades connu | Tests unitaires sur le jeu de référence | DEV | À exécuter |
+| R05 | Un bot passe des ordres et s'arrête seul à sa perte maximale journalière (S4) | État « Arrêtée par le système », journal à jour | Test bout en bout + journal du bot | DEV | À exécuter |
+| R06 | 50 utilisateurs, 10 bots et 20 copies tournent ensemble | Aucune erreur, cibles de performance tenues | Rapport k6 | DEV + SRC | À exécuter |
+| R07 | L'API est documentée et la CI est verte sur `main` | OpenAPI valide, pipeline vert | GitHub Actions | DEV | À exécuter |
+| R08 | Un double clic sur « Acheter » | Une seule position créée | Test d'intégration de l'idempotence | DEV | À exécuter |
+| R09 | Un administrateur suspend un utilisateur (S5) | Trading coupé sur MT5, copies et bots arrêtés, trace dans l'audit, trader notifié | Test bout en bout | DEV | À exécuter |
+| R10 | Un service est arrêté pendant l'utilisation | Reprise en moins d'une minute, aucun ordre perdu | Test de panne | DEV + SRC | À exécuter |
+| R11 | Une panne survient ; la base est restaurée depuis la sauvegarde de la nuit | Alerte en moins de 2 minutes, restauration réussie | Démonstration | SRC | À exécuter |
+| R12 | Contrôle d'accessibilité du terminal de trading | Contraste AA, ticket d'ordre utilisable au clavier, signes + et − | Audit axe / Lighthouse | DEV | À exécuter |
+
+### 7.3 Conventions de code
+
+- **TypeScript en mode strict** partout ; ESLint + Prettier, vérifiés en CI ; `dotnet format` pour le pont.
+- **Nommage** : classes en `PascalCase`, variables et fonctions en `camelCase`, fichiers en `kebab-case`, tables et colonnes en `snake_case`, routes REST en `kebab-case` au pluriel (`/copy-subscriptions`).
+- **Langue** : documentation en français ; la langue du code reste à fixer (voir les [points ouverts](#82-points-ouverts)), l'OpenAPI étant en anglais.
+- **Structure d'un service NestJS** : un module par domaine, avec contrôleur, service, dépôt et DTO ; aucune règle métier dans les contrôleurs.
+- **Types partagés** (événements, DTO communs) dans `packages/shared`, jamais copiés d'un service à l'autre.
+- **Configuration** uniquement par variables d'environnement, documentées dans `.env.example` sans valeur.
+- **Erreurs** : codes métier en majuscules (`INSUFFICIENT_MARGIN`), réponses au format RFC 9457.
+
+### 7.4 Gestion de versions et revues de code
 
 Règles Git : branche `main` protégée, une branche par ticket Jira, pull request relue par une autre personne, Conventional Commits, versions sémantiques. Aucune fusion sans CI verte.
 
-Livraison à l'équipe SRC : un `docker-compose.yml` par environnement, un `.env.example`, la liste des ports et des flux de chaque service, l'export JSON du realm Keycloak, et une procédure de retour arrière (redéploiement du tag précédent).
+- **Branches** : `main` (protégée), une branche par ticket nommée `type/KAN-numéro-description` (ex. `feat/KAN-14-ticket-ordre`).
+- **Pull request** : description, lien vers le ticket Jira, captures si l'écran change ; relue par une autre personne de l'équipe ; CI verte obligatoire.
+- **Documentation** : toute modification de ce dossier, des diagrammes ou de l'OpenAPI passe aussi par une pull request.
+
+### 7.5 Installation et mise à jour
+
+> [!NOTE]
+> **En attente — création du monorepo (ticket KAN-10).** Les commandes ci-dessous décrivent la procédure cible ; elles seront vérifiées et mises à jour dès que le dépôt de code existe.
+
+**Prérequis** : Git, Docker Desktop (ou Docker Engine + Compose), Node.js LTS, SDK .NET 8 pour travailler sur le pont.
+
+```bash
+# 1. Récupérer le code
+git clone https://github.com/SDV-B3-Dev-Projet-d-etude/<depot-du-code>.git
+cd <depot-du-code>
+
+# 2. Configurer : copier le modèle puis remplir les valeurs (jamais commitées)
+cp .env.example .env
+#    MT5_GATEWAY_MODE=fake      -> faux MT5 en mémoire
+#    MT5_GATEWAY_MODE=metaapi   -> MetaApi (clé personnelle dans .env)
+
+# 3. Démarrer l'infrastructure locale : PostgreSQL + TimescaleDB, Redis,
+#    Keycloak avec import automatique du realm
+docker compose up -d
+
+# 4. Installer les dépendances, appliquer les migrations, lancer en développement
+npm install
+npm run db:migrate
+npm run dev
+```
+
+**Mise à jour d'un environnement** (recette, démo) : la CI publie des images taguées ; sur le serveur, `docker compose pull` puis `docker compose up -d`. Les migrations s'appliquent au démarrage. **Retour arrière** : redéployer le tag précédent ; les migrations sont écrites pour ne jamais casser la version précédente (ajout de colonnes avant suppression).
 
 ---
 
-## 12. Décisions d'architecture
+## 8. Risques et points ouverts
 
-| # | Décision | Pourquoi | Alternative écartée |
-| --- | --- | --- | --- |
-| D1 | Passerelle unique NestJS devant 5 services | Un seul point de contrôle du jeton, des rôles et du débit | Exposer chaque service |
-| D2 | Pont MT5 derrière l'interface `Mt5Gateway` | Développer sans serveur MT5 (MetaApi, faux MT5), puis basculer sur l'API Manager sans toucher aux services | Appeler MT5 depuis chaque service |
-| D3 | TypeScript partout, .NET seulement dans le pont | Un seul langage pour l'équipe ; l'API Manager MT5 est une bibliothèque Windows | Tout en .NET |
-| D4 | Keycloak pour l'identité | OIDC, PKCE et TOTP standard, aucun mot de passe chez nous | Authentification maison |
-| D5 | PostgreSQL + TimescaleDB, MT5 source de vérité | Une seule base pour le registre et les séries temporelles | Base de séries temporelles séparée |
-| D6 | Redis Streams pour les événements | Suffit pour la V1, déjà présent pour le cache | Kafka, gardé pour plus tard |
-| D7 | Copy trading et bots en services maison | MT5 ne fournit pas le copy trading clé en main pour un broker | Expert Advisors dans des terminaux MT5 |
-| D8 | Services sans état, 2 instances | Reprise en moins d'une minute | Une instance par service |
+### 8.1 Matrice des risques du projet
 
----
+Matrice rédigée par Lucas Molendi, mise en forme pour ce dossier. Les risques R08 à R10 ont été ajoutés à la rédaction et sont à valider par l'équipe.
 
-## 13. Points ouverts
+Criticité = probabilité × impact : **Élevée** à traiter en priorité, **Moyenne** à surveiller à chaque sprint, **Faible** à accepter.
+
+| # | Risque | Probabilité | Impact | Criticité | Prévention | Action si le risque survient |
+| --- | --- | --- | --- | --- | --- | --- |
+| R01 | Panne de courant ou de matériel | Faible | Faible : temps de travail réduit (batterie vide) | Faible | Ordinateur chargé ; travail poussé régulièrement sur le dépôt distant | Travailler sur batterie ou sur un autre poste, reprendre depuis le dépôt |
+| R02 | Mauvaise communication | Moyenne : informations perdues dans des échanges privés | Moyen : fonctionnalité manquante ou point bloquant pour une équipe | Moyenne | Conversation commune DEV + SRC ; Jira comme référence | Fixer tôt les grandes lignes et les besoins de chacun ; reporter dans le groupe toute information échangée ailleurs |
+| R03 | Conflit dans l'équipe DEV | Faible à moyenne | Fort : projet ralenti ou à l'arrêt, communication rompue | Moyenne | Charte de bonne entente, communication non violente, rétrospective à chaque sprint | Médiation par une personne extérieure (référent pédagogique) |
+| R04 | Tension entre les équipes DEV et SRC | Élevée : attente de réponses et d'informations côté SRC | Moyen : relation et collaboration dégradées | Élevée | Points d'avancement réguliers, délais de réponse convenus, patience | Réunion pour remettre à plat les attentes ; référent pédagogique si le blocage persiste |
+| R05 | Conflit dans l'équipe SRC | Faible | Moyen : leur ralentissement peut nous bloquer | Faible | Suivre leur avancement aux points communs | Proposer notre aide ou une médiation extérieure si le projet commun est bloqué |
+| R06 | Retard ou blocage côté SRC (serveurs, MT5, déploiement) | Élevée | Fort : tests impossibles, déploiement bloqué, décisions retardées | Élevée | Points d'avancement entre les deux équipes ; partage des outils de cadrage, d'organisation et des comptes rendus ; développement sur MetaApi et le faux MT5 sans attendre | Relance avec une échéance précise ; aide sur les points bloquants ; référent pédagogique si nécessaire |
+| R07 | Quota des outils d'IA dépassé | Moyenne : peut toucher chacun et se répéter | Moyen : développement ralenti | Moyenne | Abonnements adaptés, prompts optimisés | Changer d'outil ; ne pas dépendre de l'IA : chaque ligne de code est comprise et relue |
+| R08 | Licence MT5 ou accès API Manager non fournis à temps | Moyenne | Fort : démonstration et test de charge compromis | Élevée | Interface `Mt5Gateway`, MetaApi et faux MT5 | Démonstration sur MetaApi, test de charge sur le faux MT5 |
+| R09 | Absence prolongée d'un membre de l'équipe | Moyenne | Moyen : tickets bloqués | Moyenne | Revues de code croisées, documentation dans le dépôt, pas de partie connue d'une seule personne | Redistribuer ses tickets au sprint planning |
+| R10 | Charge sous-estimée avant la soutenance | Moyenne | Fort : fonctionnalités P1 non terminées | Élevée | Priorités P1/P2/P3, vélocité suivie à chaque sprint | Recentrer le sprint sur les critères d'acceptation (P1) |
+
+### 8.2 Points ouverts
 
 | # | Sujet | À trancher avec | Impact |
 | --- | --- | --- | --- |
@@ -487,3 +967,28 @@ Livraison à l'équipe SRC : un `docker-compose.yml` par environnement, un `.env
 | 6 | Exécution des bots : service maison (choix de ce dossier) ou Expert Advisors | Équipe SRC | Hébergement des terminaux MT5 |
 | 7 | «complet» Seuil de validation des retraits, prestataires KYC et paiement | Équipe produit | S6, service Conformité et paiements |
 | 8 | Un seul hôte applicatif : si la VM s'arrête, les 2 instances de chaque service tombent ensemble | Équipe SRC | Un deuxième hôte applicatif est nécessaire pour réussir le test de panne des critères d'acceptation |
+| 9 | Colonnes `nom` et `statut` des comptes de trading, présentes dans l'OpenAPI mais pas dans le MLD ni le diagramme de classes (qui a un booléen `suspendu`) | Équipe DEV | Mettre à jour le MLD et le diagramme de classes ; le script SQL les contient déjà |
+| 10 | Langue du code : noms français du diagramme de classes ou anglais de l'OpenAPI | Équipe DEV | Conventions de code, cohérence entre diagrammes et code |
+| 11 | Navigateurs pris en charge (proposition : deux dernières versions de Chrome, Edge, Firefox, Safari) | Équipe DEV, Product Owner | Tests Playwright, recette |
+| 12 | Outil et responsable des maquettes | Équipe DEV | Section 3.5 |
+
+---
+
+## 9. Annexes
+
+| Annexe | Fichier |
+| --- | --- |
+| Cas d'utilisation général et cas détaillés (diagrammes 01 à 06) | [diagrammes/](README.md#diagrammes-uml-mermaid) |
+| Activités, états-transitions | [07-activites.md](diagrammes/07-activites.md), [08-etats-transitions.md](diagrammes/08-etats-transitions.md) |
+| Séquences S1 à S6 | [09-sequence.md](diagrammes/09-sequence.md), [13](diagrammes/13-sequence-s1-inscription.md), [14](diagrammes/14-sequence-s2-ordre.md), [15](diagrammes/15-sequence-s5-suspension.md), [16](diagrammes/16-sequence-s6-depot-retrait.md) |
+| Diagramme de classes | [10-classes.md](diagrammes/10-classes.md) |
+| MCD, MLD | [17-mcd.md](diagrammes/17-mcd.md), [11-mld.md](diagrammes/11-mld.md) |
+| Dictionnaire de données | [annexes/dictionnaire-de-donnees.md](annexes/dictionnaire-de-donnees.md) |
+| Script SQL de création de la base | [annexes/schema.sql](annexes/schema.sql) |
+| Diagramme de déploiement | [12-deploiement.md](diagrammes/12-deploiement.md) |
+| Spécification OpenAPI | [api/openapi.yaml](api/openapi.yaml) |
+| Dépôt Git et README | [SDV-B3-Dev-Projet-d-etude/Docs](https://github.com/SDV-B3-Dev-Projet-d-etude/Docs), [README.md](README.md) |
+| Cahiers des charges | [cahiers-des-charges/](cahiers-des-charges/) |
+| Maquettes | En attente (section 3.5) |
+
+Les diagrammes sont écrits en Mermaid : le fichier source est le fichier Markdown lui-même, et GitHub les affiche en image. Pour une version haute définition, chaque diagramme peut être exporté en SVG ou PNG avec Mermaid CLI (`npx @mermaid-js/mermaid-cli -i fichier.md -o fichier.svg`).

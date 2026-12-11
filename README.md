@@ -16,8 +16,10 @@ Plateforme de trading construite autour de MetaTrader 5, avec copy trading, anal
 
 | Document | Contenu |
 | --- | --- |
-| [DTAC](DTAC.md) | Architecture applicative, communications, données, cas d'utilisation détaillés (scénario, écarts, règles), séquences, déploiement, sécurité, supervision, CI/CD, décisions et points ouverts |
+| [DTAC](DTAC.md) | Introduction et glossaire, exigences et contraintes, conception fonctionnelle (cas détaillés, séquences, écrans), conception technique (architecture, API, données, choix technologiques), déploiement, sécurité (droits, RGPD, OWASP), qualité (tests, recette, conventions, installation), risques et points ouverts |
 | [Contrat d'API (OpenAPI 3.1)](api/openapi.yaml) | Routes REST `/api/v1`, schémas, codes d'erreur et canal WebSocket `/ws/v1` ; il fait foi pour les noms de routes |
+| [Dictionnaire de données](annexes/dictionnaire-de-donnees.md) | Chaque colonne des 21 tables : type, contraintes, description |
+| [Script SQL](annexes/schema.sql) | Création de la base sur PostgreSQL 16 (version indicative, avant les migrations de l'ORM) |
 
 ## Diagrammes UML (Mermaid)
 
@@ -41,6 +43,7 @@ Les diagrammes s'affichent directement sur GitHub. Chaque élément renvoie aux 
 | 14 | Séquence S2 — Passer un ordre et suivre la position | [14-sequence-s2-ordre.md](diagrammes/14-sequence-s2-ordre.md) |
 | 15 | Séquence S5 — Suspension par un administrateur | [15-sequence-s5-suspension.md](diagrammes/15-sequence-s5-suspension.md) |
 | 16 | Séquence S6 — Dépôt et retrait (produit complet) | [16-sequence-s6-depot-retrait.md](diagrammes/16-sequence-s6-depot-retrait.md) |
+| 17 | MCD (modèle conceptuel de données, Merise) | [17-mcd.md](diagrammes/17-mcd.md) |
 
 Dans les diagrammes de séquence, chaque message envoyé à un objet est une méthode du diagramme de classes.
 
