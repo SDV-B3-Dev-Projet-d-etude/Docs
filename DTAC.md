@@ -5,7 +5,7 @@
 | Projet | Projet d'étude B3 Développeur Web — Sup de Vinci Nantes (2026-2027) |
 | Produit | Plateforme de trading construite sur MetaTrader 5 : copy trading, analyse de compte, bots de trading |
 | Document | Dossier technique d'architecture et de conception (DTAC) |
-| Version | 0.4 — brouillon soumis à validation (pull request) |
+| Version | 0.5 — brouillon soumis à validation (pull request) |
 | Date | 11/12/2026 |
 | Rédaction | Sulayman Canteau (Product Owner) |
 | Équipe DEV | Sulayman Canteau, Lucas Molendi, Primaël Adjovi, Esther Kodo, Paul Desplanques |
@@ -20,6 +20,7 @@
 | 0.2 | 11/12/2026 | Sulayman Canteau, Paul Desplanques | Contrat d'API OpenAPI 1.1.0 et diagramme de déploiement de Paul ; séquences renumérotées de 13 à 16 |
 | 0.3 | 11/12/2026 | Sulayman Canteau, Lucas Molendi | Plan en 9 parties ; glossaire, exigences, contraintes, écrans, C4, MCD, dictionnaire de données, script SQL, choix technologiques, matrice des droits, RGPD, OWASP, cahier de recette, conventions, installation ; matrice des risques de Lucas |
 | 0.4 | 11/12/2026 | Sulayman Canteau, Lucas Molendi | Fusion des corrections de Lucas : séquences S3 et S4 (401/403, 422, contrôle de risque, redémarrage, commission mensuelle), diagramme de classes (clés d'idempotence, SL/TP en %, `RoleCompte`) ; script SQL et dictionnaire alignés |
+| 0.5 | 11/12/2026 | Sulayman Canteau, Primaël Adjovi, Esther Kodo | Cas détaillés : fiches d'Esther (S'inscrire, Publier son profil de fournisseur, Suspendre) et de Primaël (Analyser l'état de ses comptes) relues et intégrées ; fiches « Se connecter » et « Passer et gérer des ordres » proposées |
 
 ## Suivi des contributions
 
@@ -27,7 +28,7 @@ Ce dossier est rédigé pendant que l'équipe termine ses parties. Les parties e
 
 | Partie | Responsable | État |
 | --- | --- | --- |
-| [3.2 Cas d'utilisation détaillés](#32-cas-dutilisation-détaillés) | Primaël Adjovi, Esther Kodo | En attente : une version provisoire est en place |
+| [3.2 Cas d'utilisation détaillés](#32-cas-dutilisation-détaillés) | Primaël Adjovi, Esther Kodo | Intégré : 4 fiches relues ; « Se connecter » et « Passer et gérer des ordres » à relire |
 | [3.3 Diagrammes de séquence](#33-diagrammes-de-séquence) | Lucas Molendi | S3, S4 et classes intégrés ; relecture de S1, S2, S5, S6 en attente |
 | [3.5 Écrans et maquettes](#35-écrans-et-maquettes) | À attribuer | En attente : liste des écrans et navigation en place, maquettes à produire |
 | [4.5 API REST et temps réel](#45-api-rest-et-temps-réel) | Paul Desplanques | Intégré (OpenAPI 1.1.0) |
@@ -208,163 +209,359 @@ Le [diagramme de cas d'utilisation général](diagrammes/01-cas-utilisation-gene
 
 ### 3.2 Cas d'utilisation détaillés
 
-> [!NOTE]
-> **En attente — Primaël Adjovi et Esther Kodo.** Ils rédigent la version définitive des cas détaillés. Le texte ci-dessous est une version provisoire, construite sur les diagrammes 02 à 06 ; il sera remplacé ou complété par leur version.
+Six fiches décrivent les cas principaux, au même format : acteurs, préconditions, **scénario** nominal (tableau N° / Acteur / Action), **écarts** (scénarios alternatifs, numérotés d'après l'étape où ils surviennent), postconditions et **règles** métier reliées aux exigences. Les diagrammes de ces cas restent disponibles (fichiers [02 à 06](README.md#diagrammes-uml-mermaid)).
 
-Chaque cas est décrit en trois parties : le **scénario** nominal, les **écarts** (variantes et erreurs, numérotés d'après l'étape où ils surviennent) et les **règles** à respecter. Préconditions communes : l'utilisateur est connecté avec TOTP (sauf pour l'inscription) et son compte n'est pas suspendu. Les diagrammes de ces cas sont les fichiers [02 à 06](README.md#diagrammes-uml-mermaid).
+| Fiche | Rédaction | État |
+| --- | --- | --- |
+| 3.2.1 S'inscrire | Esther Kodo | Relue et corrigée |
+| 3.2.2 Se connecter (TOTP) | Proposition de Sulayman Canteau | À relire par Esther Kodo |
+| 3.2.3 Analyser l'état de ses comptes | Primaël Adjovi | Relue et corrigée |
+| 3.2.4 Passer et gérer des ordres | Proposition de Sulayman Canteau | À relire par Primaël Adjovi |
+| 3.2.5 Publier son profil de fournisseur | Esther Kodo | Relue et corrigée |
+| 3.2.6 Suspendre un compte, une copie ou un bot | Esther Kodo | Relue et corrigée |
 
-#### 3.2.1 S'inscrire et se connecter (TOTP)
+#### 3.2.1 S'inscrire
 
-Acteurs : Visiteur (inscription), Utilisateur inscrit (connexion). Systèmes : Keycloak, Service e-mail. Séquence : [S1](diagrammes/13-sequence-s1-inscription.md).
+*Rédigé par Esther Kodo, relu.* Séquence : [S1](diagrammes/13-sequence-s1-inscription.md).
 
-**Scénario nominal**
+**Acteurs** — principal : Visiteur ; secondaires : Keycloak (gestion des identités), Service e-mail (systèmes).
 
-1. Le visiteur clique sur « Créer un compte » ; l'application le redirige vers la page d'inscription Keycloak.
-2. Il saisit son e-mail et un mot de passe ; Keycloak vérifie la politique de mot de passe.
-3. Keycloak envoie un e-mail de confirmation par le service e-mail.
-4. Le visiteur clique sur le lien : son adresse est confirmée.
-5. Il se connecte : l'application lance le flux OIDC Authorization Code + PKCE vers Keycloak.
-6. Il saisit son e-mail et son mot de passe sur la page Keycloak.
-7. À la première connexion, Keycloak affiche un QR code ; l'utilisateur l'ajoute à son application d'authentification et saisit le premier code TOTP.
-8. Keycloak renvoie un code d'autorisation, que l'application échange contre un jeton d'accès et un jeton de rafraîchissement.
-9. La passerelle vérifie le jeton ; le service Trading crée l'utilisateur dans la base à sa première connexion (`User.creerDepuisJeton`).
-10. L'utilisateur arrive sur « Mes comptes ».
+**Préconditions**
 
-**Écarts (scénarios alternatifs et erreurs)**
-
-- 2a. Le mot de passe ne respecte pas la politique : Keycloak affiche la règle et redemande.
-- 3a. L'e-mail n'est pas reçu ou le lien a expiré : l'utilisateur demande un nouvel e-mail (AUTH-05), retour à l'étape 4.
-- 5a. L'adresse n'est pas confirmée : la connexion est refusée et le renvoi de l'e-mail est proposé.
-- 6a. Mot de passe oublié : réinitialisation par e-mail via Keycloak (AUTH-05).
-- 6b. Cinq échecs consécutifs : le compte est bloqué 15 minutes (AUTH-04).
-- 7a. Connexions suivantes : pas de QR code, seul le code TOTP est demandé.
-- 8a. Connexion depuis un appareil inconnu : un e-mail d'alerte « nouvel appareil » est envoyé (AUTH-04, NOT-01).
-- À tout moment : l'utilisateur se déconnecte, ce qui ferme aussi sa session Keycloak (AUTH-05).
-
-**Règles**
-
-- Aucun mot de passe ne transite par nos services (DEV-AUTH-01).
-- Le TOTP est obligatoire et enrôlé à la première connexion (AUTH-02).
-- Tous les cas sauf l'inscription exigent une connexion avec TOTP.
-- Les rôles `trader`, `provider` et `admin` sont définis dans Keycloak et vérifiés par la passerelle sur chaque route (DEV-AUTH-02).
-- L'utilisateur peut demander la suppression de son compte et de ses comptes démo (DEV-AUTH-03, RGPD).
-
-#### 3.2.2 Analyser l'état de ses comptes
-
-Acteur : Trader. Systèmes : Serveur MT5, Keycloak.
+- Le visiteur n'est pas encore inscrit sur la plateforme.
+- La plateforme est accessible.
+- Le service Keycloak est disponible.
 
 **Scénario nominal**
 
-1. Le trader connecté ouvre « Mes comptes » : il voit tous ses comptes démo (ANA-01).
-2. Il choisit un compte : le tableau de bord affiche en temps réel le solde, l'équité, la marge, les positions et le P&L ouvert et réalisé (ANA-02), mis à jour par le canal WebSocket `account:{id}`.
-3. Il ouvre l'analyse : la courbe d'équité et les statistiques s'affichent (ANA-03), calculées par `TradingAccount.getStats(periode)`.
-4. Il choisit la période (jour, semaine, mois) : rendement, taux de réussite, gains et pertes moyens, profit factor, drawdown maximal et répartition par symbole sont recalculés pour cette période.
+| N° | Acteur | Action |
+| --- | --- | --- |
+| 1 | Visiteur | Clique sur « Créer un compte ». |
+| 2 | Système | Redirige le visiteur vers la page d'inscription de Keycloak. |
+| 3 | Keycloak | Affiche le formulaire d'inscription. |
+| 4 | Visiteur | Saisit son adresse e-mail et son mot de passe. |
+| 5 | Visiteur | Valide le formulaire. |
+| 6 | Keycloak | Vérifie la politique de mot de passe et crée le compte utilisateur. |
+| 7 | Keycloak | Envoie un e-mail de confirmation au visiteur par le service e-mail. |
+| 8 | Visiteur | Ouvre l'e-mail reçu et clique sur le lien de confirmation. |
+| 9 | Keycloak | Vérifie le lien et confirme l'adresse e-mail. |
+| 10 | Système | Informe le visiteur que son inscription est confirmée et lui propose de se connecter. |
 
-**Écarts (scénarios alternatifs et erreurs)**
+**Scénarios alternatifs (écarts)**
 
-- 1a. Le trader n'a aucun compte : la page l'invite à créer un compte démo.
-- 2a. Le serveur MT5 ne répond pas : les dernières valeurs connues restent affichées avec un bandeau, et l'API renvoie `MT5_UNAVAILABLE`.
-- 3a. Le compte n'a encore aucune position clôturée : les statistiques sont vides et un message l'explique.
-- 3b. Le trader consulte l'historique paginé de ses opérations et l'exporte en CSV (CPT-03).
-- 4a. Il compare deux comptes ou deux périodes, et exporte en CSV ou PDF (ANA-04, P3).
-- 4b. «complet» Compte réel : il télécharge son relevé mensuel (DEV-REG-02).
+| Réf. | Situation | Comportement attendu |
+| --- | --- | --- |
+| 4a | Adresse e-mail ou mot de passe invalide | Keycloak affiche une erreur, avec la règle de mot de passe, et demande de corriger les informations. |
+| 6a | Adresse e-mail déjà utilisée | Keycloak refuse la création du compte et signale le problème. |
+| 7a | E-mail non reçu ou lien expiré | Le visiteur demande le renvoi de l'e-mail de confirmation (AUTH-05). |
+| 9a | Lien de confirmation invalide | La confirmation échoue et le visiteur doit demander un nouveau lien. |
 
-**Règles**
+**Postconditions**
 
-- Un instantané de chaque compte (solde, équité, marge) est enregistré chaque minute (DEV-ANA-01).
-- Les statistiques sont recalculées à chaque clôture de position (`AccountStats.calculer`, DEV-ANA-01).
-- Les mêmes calculs servent aux profils fournisseurs et au suivi des bots (ANA-05).
-- Un trader ne voit que ses propres comptes : contrôle d'appartenance sur chaque route `/accounts/{id}`.
-- Les gains et pertes sont signalés par un signe + ou −, pas seulement par la couleur.
-- Les indicateurs sont validés sur un jeu de trades connu (critère d'acceptation de la V1).
+- Le compte utilisateur est créé dans Keycloak.
+- L'adresse e-mail est confirmée.
+- L'utilisateur peut poursuivre vers la connexion à la plateforme.
+- L'utilisateur est créé dans la base de la plateforme à sa première connexion (`User.creerDepuisJeton`).
 
-#### 3.2.3 Passer et gérer des ordres
+**Règles métier**
 
-Acteur : Trader. Systèmes : Serveur MT5, Keycloak. Séquence : [S2](diagrammes/14-sequence-s2-ordre.md).
+| Référence | Règle |
+| --- | --- |
+| RG1 – AUTH-01 | L'inscription nécessite une adresse e-mail et un mot de passe. |
+| RG2 – AUTH-01 | L'adresse e-mail doit être confirmée. |
+| RG3 – AUTH-01 | L'inscription est gérée par Keycloak. |
+| RG4 – DEV-AUTH-01 | Aucun mot de passe ne transite par nos services. |
+| RG5 – AUTH-01 | La politique de mot de passe est appliquée par Keycloak. |
+| RG6 – RGPD | Seule l'adresse e-mail est collectée en V1. |
 
-**Scénario nominal**
+#### 3.2.2 Se connecter (TOTP)
 
-1. Le trader choisit un compte et un symbole ; le prix s'affiche en temps réel (PRX-03).
-2. Il remplit le ticket : type (marché, limite ou stop), sens, volume, et éventuellement SL et TP (TRD-01).
-3. L'application envoie l'ordre avec une clé d'idempotence ; la passerelle vérifie le jeton et la limite de débit.
-4. Le service vérifie que le compte lui appartient et que la marge est suffisante, puis appelle `TradingAccount.passerOrdre` ; le pont transmet l'ordre à MT5.
-5. MT5 exécute l'ordre : la position s'affiche et une notification « ordre exécuté » est envoyée (NOT-01).
-6. La marge utilisée, la marge libre, le niveau de marge et le P&L sont recalculés à chaque tick et poussés par WebSocket (TRD-03).
-7. Le trader modifie le SL ou le TP, ou clôture la position totalement ou partiellement (TRD-02).
+*Proposition rédigée par Sulayman Canteau, à relire par Esther Kodo.* Séquence : [S1](diagrammes/13-sequence-s1-inscription.md).
 
-**Écarts (scénarios alternatifs et erreurs)**
+**Acteurs** — principal : Utilisateur inscrit (trader, fournisseur ou administrateur) ; secondaires : Keycloak, Service e-mail (systèmes).
 
-- 1a. Le marché est fermé : le prix est figé, un bandeau « marché fermé » s'affiche et les boutons d'ordre sont désactivés (PRX-08).
-- 2a. Le trader ajoute un trailing stop (TRD-01, P3).
-- 3a. Plus de 10 ordres par seconde sur le compte : la passerelle refuse avec 429.
-- 3b. Double clic ou requête rejouée : la même clé d'idempotence renvoie le résultat déjà enregistré, sans seconde position (DEV-TRD-02).
-- 4a. Marge insuffisante : l'ordre est refusé avec `INSUFFICIENT_MARGIN` (422).
-- 4b. Le pont MT5 est indisponible : l'ordre n'est pas envoyé et l'API renvoie `MT5_UNAVAILABLE`.
-- 4c. «complet» Le contrôle de risque refuse l'ordre : limite d'exposition, compte bloqué ou levier ESMA dépassé (DEV-RSK-01).
-- 6a. Le niveau de marge devient trop bas : MT5 déclenche l'appel de marge puis le stop-out, et notre service notifie le trader (TRD-04). «complet» Stop-out à 50 % et protection contre le solde négatif.
+**Préconditions**
 
-**Règles**
-
-- Toute exécution passe par le pont MT5 : aucun service n'écrit lui-même une position (DEV-TRD-01).
-- Chaque ordre porte une clé d'idempotence (DEV-TRD-02).
-- Le levier dépend du groupe MT5 : 30:1 sur le forex majeur, 20:1 sur l'or (CPT-02).
-- XAUUSD est disponible pour tous les comptes démo, au même prix (PRX-06).
-- Moins d'une seconde entre le clic et la confirmation, au 95e centile.
-- Les refus suivent le format RFC 9457 avec un code métier.
-
-#### 3.2.4 Publier son profil de fournisseur
-
-Acteurs : Fournisseur (un trader), Trader copieur. Système : Keycloak.
+- L'utilisateur est inscrit et son adresse e-mail est confirmée.
+- Il possède une application d'authentification (TOTP) sur son téléphone.
 
 **Scénario nominal**
 
-1. Le trader connecté choisit le compte à publier.
-2. Il active le rôle fournisseur sur ce compte ; le rôle `provider` lui est attribué dans Keycloak (CPY-01, DEV-AUTH-02).
-3. Il rédige la description de sa stratégie.
-4. Les statistiques du profil sont calculées avec les mêmes règles que l'analyse de compte : performance, drawdown maximal, ancienneté, nombre de copieurs (CPY-01, ANA-05).
-5. `ProviderProfile.publier` rend le profil visible dans le catalogue des fournisseurs.
-6. Les traders consultent le catalogue, le trient, le filtrent et peuvent copier ce fournisseur.
+| N° | Acteur | Action |
+| --- | --- | --- |
+| 1 | Utilisateur | Clique sur « Se connecter ». |
+| 2 | Système | Redirige l'utilisateur vers Keycloak (OIDC Authorization Code + PKCE). |
+| 3 | Utilisateur | Saisit son adresse e-mail et son mot de passe sur la page Keycloak. |
+| 4 | Keycloak | À la première connexion, affiche un QR code à ajouter dans l'application d'authentification. |
+| 5 | Utilisateur | Scanne le QR code et saisit le code TOTP affiché. |
+| 6 | Keycloak | Vérifie le code et renvoie un code d'autorisation à la plateforme. |
+| 7 | Système | Échange ce code contre un jeton d'accès et un jeton de rafraîchissement. |
+| 8 | Système | À la première connexion, crée l'utilisateur dans sa base (`User.creerDepuisJeton`). |
+| 9 | Système | Affiche « Mes comptes ». |
 
-**Écarts (scénarios alternatifs et erreurs)**
+**Scénarios alternatifs (écarts)**
 
-- 5a. Le compte est piloté par un bot : le profil porte un badge « bot » (BOT-05).
-- 5b. «complet» Compte réel : le fournisseur définit son taux de commission (CPY-04) et accepte les règles d'information sur les performances.
-- 7. Le fournisseur masque ou retire son profil (`ProviderProfile.retirer`) : toutes les copies en cours sont arrêtées et les copieurs sont notifiés (NOT-01).
+| Réf. | Situation | Comportement attendu |
+| --- | --- | --- |
+| 2a | Keycloak indisponible | La connexion est impossible ; un message invite à réessayer plus tard. |
+| 3a | Adresse e-mail non confirmée | La connexion est refusée et le renvoi de l'e-mail de confirmation est proposé. |
+| 3b | Mot de passe oublié | Keycloak envoie un e-mail de réinitialisation (AUTH-05). |
+| 3c | 5 échecs consécutifs | Le compte est bloqué 15 minutes et un e-mail prévient l'utilisateur (AUTH-04). |
+| 4a | Connexions suivantes | Pas de QR code : seul le code TOTP est demandé. |
+| 5a | Code TOTP invalide | Keycloak affiche une erreur et redemande le code (les échecs comptent pour le blocage). |
+| 6a | Connexion depuis un appareil inconnu | Un e-mail d'alerte « nouvel appareil » est envoyé (AUTH-04, NOT-01). |
+| 9a | Compte suspendu par un administrateur | La connexion aboutit, mais le trading est désactivé et un bandeau explique la suspension. |
+| 10 | L'utilisateur se déconnecte | La session de la plateforme et la session Keycloak sont fermées (AUTH-05). |
 
-**Règles**
+**Postconditions**
 
-- Le fournisseur est un trader qui a activé le rôle fournisseur : il garde tous les cas du trader.
-- Le fournisseur n'arrête pas les copies une par une : seul le copieur arrête sa copie (CPY-05). Retirer le profil arrête toutes les copies.
-- En V1 démo, la commission est calculée et affichée, mais jamais versée (CPY-06).
+- L'utilisateur est connecté avec un jeton valide.
+- Le TOTP est enrôlé.
+- L'utilisateur existe dans la base de la plateforme.
 
-#### 3.2.5 Suspendre un compte, une copie ou un bot
+**Règles métier**
 
-Acteurs : Administrateur ; «complet» Gestionnaire de risque. Trader notifié. Systèmes : Serveur MT5, Keycloak. Séquence : [S5](diagrammes/15-sequence-s5-suspension.md).
+| Référence | Règle |
+| --- | --- |
+| RG1 – AUTH-02 | Le TOTP est obligatoire : il est enrôlé à la première connexion puis demandé à chaque connexion. |
+| RG2 – DEV-AUTH-01 | La plateforme utilise OIDC Authorization Code + PKCE ; aucun mot de passe ne transite par nos services. |
+| RG3 – AUTH-04 | Blocage de 15 minutes après 5 échecs consécutifs. |
+| RG4 – DEV-AUTH-02 | Les rôles `trader`, `provider` et `admin` viennent de Keycloak et sont vérifiés par la passerelle sur chaque route. |
+| RG5 – Sécurité | Le jeton d'accès a une durée de vie courte ; il est renouvelé avec le jeton de rafraîchissement. |
+
+#### 3.2.3 Analyser l'état de ses comptes
+
+*Rédigé par Primaël Adjovi, relu.*
+
+**Acteurs** — principal : Trader ; secondaires : Serveur MT5, Keycloak (systèmes).
+
+**Préconditions**
+
+- Le trader est connecté et authentifié avec le TOTP.
 
 **Scénario nominal**
 
-1. L'administrateur se connecte avec TOTP au back-office, accessible seulement depuis le réseau autorisé.
-2. Il recherche l'utilisateur, la copie ou le bot et consulte la fiche utilisateur : comptes, opérations, journal d'audit (BO-01).
-3. Il choisit « Suspendre » et saisit le motif.
-4. Selon la cible :
-   - un utilisateur : `User.suspendre` suspend chacun de ses comptes, dont le trading est désactivé sur MT5, puis arrête ses copies et ses bots ;
-   - une copie : `CopySubscription.arreterParSysteme` ;
-   - un bot : `BotInstance.arreterParSysteme`.
-5. L'action est tracée dans le journal d'audit (`AuditLog.tracer`).
-6. Le trader est notifié par e-mail et dans l'application (NOT-01).
+| N° | Acteur | Action |
+| --- | --- | --- |
+| 1 | Trader | Demande l'analyse de ses comptes. |
+| 2 | Système | Affiche la liste des comptes (ANA-01). |
+| 3 | Trader | Choisit un compte. |
+| 4 | Système | Affiche le tableau de bord en temps réel : solde, équité, marge, positions, P&L ouvert et réalisé (ANA-02). |
+| 5 | Système | Affiche les statistiques de performance : courbe d'équité, rendement, taux de réussite, gains et pertes moyens, profit factor, drawdown maximal, répartition par symbole (ANA-03). |
+| 6 | Trader | Choisit la période (jour, semaine, mois) ; le système recalcule les statistiques pour cette période. |
 
-**Écarts (scénarios alternatifs et erreurs)**
+**Scénarios alternatifs (écarts)**
 
-- 4a. L'administrateur choisit aussi de clôturer les positions ouvertes.
-- 4b. «complet» Compte réel : un deuxième responsable valide la suspension avant qu'elle soit exécutée.
-- 7. L'administrateur lève la suspension d'un utilisateur : le trading est réactivé sur MT5 et la levée est tracée. Les copies et les bots arrêtés ne redémarrent pas seuls : le trader les relance.
+| Réf. | Situation | Comportement attendu |
+| --- | --- | --- |
+| 2a | Aucun compte | Un message invite le trader à créer un compte démo ; fin du cas. |
+| 4a | Serveur MT5 injoignable | Les dernières valeurs connues (instantané de la dernière minute) restent affichées avec un bandeau d'alerte ; l'API renvoie `MT5_UNAVAILABLE`. |
+| 5a | Le compte n'a encore aucune position clôturée | Les statistiques sont vides et un message l'explique. |
+| 5b | Option : historique des opérations | Le trader consulte l'historique paginé (CPT-03). |
+| 5c | Option : comparaison | Le trader compare des comptes ou des périodes (ANA-04). |
+| 5d | Option : export | Le trader exporte en CSV ou en PDF (ANA-04, CPT-03). |
 
-**Règles**
+**Postconditions**
 
-- Chaque action d'un administrateur est tracée dans l'audit (DEV-BO-01).
-- Une copie ou un bot suspendu passe à l'état « Arrêtée par le système » ([états-transitions](diagrammes/08-etats-transitions.md)).
-- Les routes `/admin/*` exigent le rôle `admin` et un accès réseau restreint par l'équipe SRC.
-- Le journal d'audit n'est jamais modifié ; il est conservé 30 jours en démo, 5 ans en produit complet (DEV-REG-02).
+- Le trader a consulté l'état de son compte.
+- Aucune donnée de trading n'est modifiée.
+
+**Règles métier**
+
+| Référence | Règle |
+| --- | --- |
+| RG1 – AUTH-02 | L'accès est réservé à un trader connecté avec TOTP. |
+| RG2 – ANA-02 | Le tableau de bord est mis à jour en temps réel. |
+| RG3 – DEV-ANA-01 | Un instantané du compte est enregistré chaque minute. |
+| RG4 – DEV-ANA-01 | Les statistiques sont recalculées à chaque clôture de position. |
+| RG5 – DEV-REG-02 | Le relevé mensuel n'est disponible que pour un compte réel, en produit complet. |
+| RG6 – ANA-05 | Les mêmes calculs servent aux profils fournisseurs et au suivi des bots. |
+| RG7 – Sécurité | Un trader ne voit que ses propres comptes : l'appartenance est vérifiée sur chaque route `/accounts/{id}`. |
+| RG8 – Accessibilité | Les gains et pertes sont signalés par un signe + ou −, pas seulement par la couleur. |
+
+#### 3.2.4 Passer et gérer des ordres
+
+*Proposition rédigée par Sulayman Canteau, à relire par Primaël Adjovi.* Séquence : [S2](diagrammes/14-sequence-s2-ordre.md).
+
+**Acteurs** — principal : Trader ; secondaires : Serveur MT5, Keycloak (systèmes).
+
+**Préconditions**
+
+- Le trader est connecté et authentifié avec le TOTP.
+- Il possède au moins un compte démo, qui n'est pas suspendu.
+
+**Scénario nominal**
+
+| N° | Acteur | Action |
+| --- | --- | --- |
+| 1 | Trader | Ouvre le terminal de trading et choisit un compte et un symbole. |
+| 2 | Système | Affiche le graphique et le prix en temps réel (PRX-03, TRD-06). |
+| 3 | Trader | Remplit le ticket d'ordre : type (marché, limite ou stop), sens, volume, et éventuellement Stop Loss et Take Profit (TRD-01). |
+| 4 | Trader | Valide l'ordre. |
+| 5 | Système | Envoie l'ordre avec une clé d'idempotence ; la passerelle vérifie le jeton et la limite de débit. |
+| 6 | Système | Vérifie que le compte appartient au trader et que la marge est suffisante, puis transmet l'ordre au pont MT5 (`TradingAccount.passerOrdre`). |
+| 7 | Serveur MT5 | Exécute l'ordre. |
+| 8 | Système | Affiche la position et envoie la notification « ordre exécuté » (NOT-01). |
+| 9 | Système | Recalcule à chaque tick la marge utilisée, la marge libre, le niveau de marge et le P&L, et les pousse à l'écran (TRD-03). |
+| 10 | Trader | Modifie le Stop Loss ou le Take Profit, ou clôture la position, totalement ou partiellement (TRD-02). |
+
+**Scénarios alternatifs (écarts)**
+
+| Réf. | Situation | Comportement attendu |
+| --- | --- | --- |
+| 2a | Marché fermé | Le prix est figé, un bandeau « marché fermé » s'affiche et les boutons d'ordre sont désactivés (PRX-08). |
+| 3a | Ordre avec trailing stop | Le trader ajoute un trailing stop (TRD-01, P3). |
+| 3b | Ticket incomplet ou volume invalide | Le système signale le champ en erreur et bloque l'envoi. |
+| 5a | Plus de 10 ordres par seconde sur le compte | La passerelle refuse l'ordre (429). |
+| 5b | Double clic ou requête rejouée | La même clé d'idempotence renvoie le résultat déjà enregistré : aucune seconde position (DEV-TRD-02). |
+| 6a | Marge insuffisante | L'ordre est refusé avec le code `INSUFFICIENT_MARGIN` (422). |
+| 6b | Pont MT5 ou serveur MT5 indisponible | L'ordre n'est pas envoyé ; l'API renvoie `MT5_UNAVAILABLE`. |
+| 6c | «complet» Contrôle de risque | L'ordre est refusé : limite d'exposition, compte bloqué ou levier dépassé (DEV-RSK-01). |
+| 7a | MT5 refuse l'ordre | Le refus et son code sont affichés, et le trader est notifié (NOT-01). |
+| 9a | Niveau de marge trop bas | MT5 déclenche l'appel de marge puis le stop-out ; la plateforme notifie le trader (TRD-04). |
+
+**Postconditions**
+
+- L'ordre est exécuté, en attente ou refusé, et son résultat est affiché.
+- La position et le compte sont à jour à l'écran.
+- L'opération est enregistrée dans l'historique.
+
+**Règles métier**
+
+| Référence | Règle |
+| --- | --- |
+| RG1 – DEV-TRD-01 | Toute exécution passe par le pont MT5 : aucun service n'écrit lui-même une position. |
+| RG2 – DEV-TRD-02 | Chaque ordre porte une clé d'idempotence : un double clic ne crée pas deux positions. |
+| RG3 – CPT-02 | Le levier dépend du groupe MT5 : 30:1 sur le forex majeur, 20:1 sur l'or. |
+| RG4 – PRX-06 | XAUUSD est disponible pour tous les comptes démo, au même prix. |
+| RG5 – Performance | Moins d'une seconde entre le clic et la confirmation, au 95e centile. |
+| RG6 – API | Les refus suivent le format RFC 9457 avec un code métier. |
+| RG7 – Sécurité | Un trader ne passe d'ordre que sur ses propres comptes. |
+
+#### 3.2.5 Publier son profil de fournisseur
+
+*Rédigé par Esther Kodo, relu.*
+
+**Acteurs** — principal : Fournisseur (trader qui souhaite partager sa stratégie) ; secondaires : Keycloak (système) ; Trader copieur (consulte le profil une fois publié).
+
+**Préconditions**
+
+- L'utilisateur est connecté et authentifié avec le TOTP.
+- Il possède au moins un compte démo.
+- Le service Keycloak est disponible.
+
+**Scénario nominal**
+
+| N° | Acteur | Action |
+| --- | --- | --- |
+| 1 | Fournisseur | Accède à la fonctionnalité de publication de profil. |
+| 2 | Système | Affiche ses comptes démo. |
+| 3 | Fournisseur | Sélectionne le compte démo qu'il souhaite publier. |
+| 4 | Système | Vérifie que le compte appartient bien à l'utilisateur. |
+| 5 | Fournisseur | Demande l'activation du rôle fournisseur. |
+| 6 | Système / Keycloak | Active le rôle fournisseur (`provider`) pour l'utilisateur. |
+| 7 | Fournisseur | Rédige la description de sa stratégie de trading. |
+| 8 | Système | Calcule les statistiques du compte avec les mêmes règles que l'analyse de compte. |
+| 9 | Système | Prépare le profil public : performances, drawdown maximal, ancienneté et nombre de copieurs. |
+| 10 | Fournisseur | Confirme la publication de son profil. |
+| 11 | Système | Rend le profil visible dans le catalogue des fournisseurs (`ProviderProfile.publier`). |
+| 12 | Système | Confirme au fournisseur que son profil a été publié. |
+
+**Scénarios alternatifs (écarts)**
+
+| Réf. | Situation | Comportement attendu |
+| --- | --- | --- |
+| 2a | Aucun compte démo disponible | Le système informe le fournisseur qu'il doit d'abord créer un compte démo. |
+| 4a | Le compte sélectionné n'appartient pas à l'utilisateur | Le système refuse la sélection. |
+| 6a | L'activation du rôle fournisseur échoue | Le système affiche un message d'erreur et ne poursuit pas la publication. |
+| 7a | La description de la stratégie n'est pas renseignée | Le système demande au fournisseur de compléter la description. |
+| 8a | Le compte n'a encore aucune position clôturée | Le profil est publié avec la mention « pas encore de statistiques ». |
+| 9a | Le compte est piloté par un bot | Le profil porte un badge « bot » (BOT-05). |
+| 9b | «complet» Compte réel | Le fournisseur définit son taux de commission (CPY-04). |
+| 10a | Le fournisseur annule la publication | Le système abandonne l'opération et conserve le profil non publié. |
+| 13 | Le fournisseur masque ou retire son profil | Le profil disparaît du catalogue (`ProviderProfile.retirer`), toutes les copies en cours s'arrêtent et les copieurs sont notifiés (NOT-01). |
+
+**Postconditions**
+
+- Le rôle fournisseur est activé pour l'utilisateur.
+- Le compte démo sélectionné est associé au profil fournisseur.
+- Le profil public est créé et ses statistiques sont affichées.
+- Le profil est visible dans le catalogue ; les autres traders peuvent le consulter et le copier.
+
+**Règles métier**
+
+| Référence | Règle |
+| --- | --- |
+| RG1 – CPY-01 | Un utilisateur peut activer le rôle fournisseur sur l'un de ses comptes. |
+| RG2 – CPY-01 | Le profil public présente les performances, le drawdown maximal, l'ancienneté et le nombre de copieurs. |
+| RG3 – ANA-05 | Les statistiques des profils utilisent les mêmes calculs que l'analyse de compte. |
+| RG4 – DEV-AUTH-02 | Les rôles Keycloak sont `trader`, `provider` et `admin` ; ils sont vérifiés par la passerelle sur chaque route. |
+| RG5 – AUTH-02 | Une connexion avec TOTP est obligatoire pour accéder aux fonctionnalités protégées. |
+| RG6 – CPY-01 | Un compte a au plus un profil de fournisseur ; le fournisseur garde tous les droits du trader. |
+| RG7 – CPY-06 | En V1 démo, la commission est calculée et affichée, mais jamais versée. |
+| RG8 – CPY-05 | Seul le copieur arrête sa copie ; le fournisseur ne peut arrêter toutes ses copies qu'en retirant son profil. |
+
+#### 3.2.6 Suspendre un compte, une copie ou un bot
+
+*Rédigé par Esther Kodo, relu.* Séquence : [S5](diagrammes/15-sequence-s5-suspension.md).
+
+**Acteurs** — principal : Administrateur ; secondaires : «complet» Gestionnaire de risque ; Trader (concerné par la suspension) ; Keycloak, Serveur MT5 (systèmes).
+
+**Préconditions**
+
+- L'administrateur est authentifié avec le TOTP et possède le rôle `admin` dans Keycloak.
+- Il se connecte depuis le réseau autorisé ; le back-office est accessible.
+- L'élément à suspendre (utilisateur, copie ou bot) existe.
+
+**Scénario nominal**
+
+| N° | Acteur | Action |
+| --- | --- | --- |
+| 1 | Administrateur | Accède au back-office. |
+| 2 | Système | Affiche les fonctionnalités d'administration. |
+| 3 | Administrateur | Sélectionne la fonctionnalité « Suspendre ». |
+| 4 | Système | Affiche les critères de recherche des utilisateurs, copies et bots. |
+| 5 | Administrateur | Recherche et sélectionne l'élément à suspendre. |
+| 6 | Système | Affiche la fiche de l'élément : comptes, opérations, journal d'audit. |
+| 7 | Administrateur | Saisit le motif de la suspension. |
+| 8 | Administrateur | Confirme la suspension. |
+| 9 | Système | Exécute la suspension selon la cible : un utilisateur → chacun de ses comptes est suspendu, le trading est désactivé sur MT5, ses copies et ses bots passent à « Arrêtée par le système » ; une copie ou un bot → passe à « Arrêtée par le système ». |
+| 10 | Système | Enregistre l'action dans le journal d'audit (`AuditLog.tracer`). |
+| 11 | Système | Notifie le trader par e-mail et dans l'application (NOT-01). |
+| 12 | Système | Confirme à l'administrateur que la suspension a été effectuée. |
+
+**Scénarios alternatifs (écarts)**
+
+| Réf. | Situation | Comportement attendu |
+| --- | --- | --- |
+| 5a | L'élément recherché n'existe pas | Le système indique qu'aucun résultat n'a été trouvé. |
+| 5b | L'élément est déjà suspendu | Le système informe l'administrateur que l'élément est déjà suspendu. |
+| 7a | Le motif n'est pas renseigné | Le système demande à l'administrateur de saisir un motif. |
+| 8a | L'administrateur annule | Le système abandonne l'opération sans appliquer la suspension. |
+| 8b | L'administrateur choisit aussi de clôturer les positions ouvertes | Les positions sont clôturées sur MT5 avant la suspension. |
+| 8c | «complet» Compte réel | Un deuxième responsable valide la suspension avant qu'elle soit exécutée. |
+| 9a | La suspension échoue | Le système affiche une erreur et conserve l'état précédent de l'élément. |
+| 10a | L'enregistrement dans le journal d'audit échoue | La suspension est annulée : la suspension et sa trace sont enregistrées ensemble, ou pas du tout. |
+| 13 | L'administrateur lève la suspension d'un utilisateur | Le trading est réactivé sur MT5 et la levée est tracée. Les copies et les bots arrêtés ne redémarrent pas seuls : le trader les relance. |
+
+**Postconditions**
+
+- L'utilisateur, la copie ou le bot concerné est suspendu et son état est mis à jour.
+- L'action est enregistrée dans le journal d'audit.
+- Le trader concerné est informé de la suspension.
+
+**Règles métier**
+
+| Référence | Règle |
+| --- | --- |
+| RG1 – DEV-BO-01 | Un administrateur peut suspendre un utilisateur, une copie ou un bot. |
+| RG2 – DEV-BO-01 | Chaque action administrative est tracée dans le journal d'audit. |
+| RG3 – DEV-AUTH-02 | Les routes `/admin/*` exigent le rôle `admin`, vérifié par la passerelle. |
+| RG4 – AUTH-02 | Le TOTP est obligatoire à chaque connexion ; il est enrôlé à la première. |
+| RG5 – NOT-01 | Les suspensions et les arrêts de copies ou de bots sont notifiés dans l'application et par e-mail. |
+| RG6 – DEV-BO-01 | Le back-office n'est accessible que depuis le réseau autorisé. |
+| RG7 – DEV-REG-02 | Le journal d'audit n'est jamais modifié ; il est conservé 30 jours en démo, 5 ans en produit complet. |
+| RG8 – États | Une copie ou un bot suspendu passe à l'état « Arrêtée par le système ». |
 
 ### 3.3 Diagrammes de séquence
 
@@ -386,10 +583,10 @@ Méthodes du diagramme de classes qui n'interviennent dans aucun des six scénar
 
 | Méthode | Cas où elle sert |
 | --- | --- |
-| `TradingAccount.getStats` | Analyser l'état de ses comptes (3.2.2) |
+| `TradingAccount.getStats` | Analyser l'état de ses comptes (3.2.3) |
 | `TradingAccount.reinitialiser` | Réinitialiser un compte démo (CPT-01) |
 | `User.supprimer` | Supprimer son compte (DEV-AUTH-03) |
-| `ProviderProfile.publier`, `retirer` | Publier ou retirer son profil de fournisseur (3.2.4) |
+| `ProviderProfile.publier`, `retirer` | Publier ou retirer son profil de fournisseur (3.2.5) |
 | `CopyMandate.revoquer` | «complet» Révoquer le mandat de copie (CPY-07) |
 
 ### 3.4 Activités et cycle de vie d'une copie ou d'un bot
