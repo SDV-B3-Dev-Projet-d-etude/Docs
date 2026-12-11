@@ -20,6 +20,7 @@ Plateforme de trading construite autour de MetaTrader 5, avec copy trading, anal
 | [Contrat d'API (OpenAPI 3.1)](api/openapi.yaml) | Routes REST `/api/v1`, schémas, codes d'erreur et canal WebSocket `/ws/v1` ; il fait foi pour les noms de routes |
 | [Dictionnaire de données](annexes/dictionnaire-de-donnees.md) | Chaque colonne des 21 tables : type, contraintes, description |
 | [Script SQL](annexes/schema.sql) | Création de la base sur PostgreSQL 16 (version indicative, avant les migrations de l'ORM) |
+| [Maquettes](maquettes/) | Les 5 écrans clés de la V1 en image ; source sur [Figma](https://www.figma.com/design/Ct1kY8jBIe6XzHIAOYgca2) |
 
 ## Diagrammes UML (Mermaid)
 

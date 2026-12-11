@@ -5,7 +5,7 @@
 | Projet | Projet d'étude B3 Développeur Web — Sup de Vinci Nantes (2026-2027) |
 | Produit | Plateforme de trading construite sur MetaTrader 5 : copy trading, analyse de compte, bots de trading |
 | Document | Dossier technique d'architecture et de conception (DTAC) |
-| Version | 0.6 — brouillon soumis à validation (pull request) |
+| Version | 0.7 — brouillon soumis à validation (pull request) |
 | Date | 11/12/2026 |
 | Rédaction | Sulayman Canteau (Product Owner) |
 | Équipe DEV | Sulayman Canteau, Lucas Molendi, Primaël Adjovi, Esther Kodo, Paul Desplanques |
@@ -22,6 +22,7 @@
 | 0.4 | 11/12/2026 | Sulayman Canteau, Lucas Molendi | Fusion des corrections de Lucas : séquences S3 et S4 (401/403, 422, contrôle de risque, redémarrage, commission mensuelle), diagramme de classes (clés d'idempotence, SL/TP en %, `AccountRole`) ; script SQL et dictionnaire alignés |
 | 0.5 | 11/12/2026 | Sulayman Canteau, Primaël Adjovi, Esther Kodo | Cas détaillés : fiches d'Esther (S'inscrire, Publier son profil de fournisseur, Suspendre) et de Primaël (Analyser l'état de ses comptes) relues et intégrées ; fiches « Se connecter » et « Passer et gérer des ordres » proposées |
 | 0.6 | 11/12/2026 | Sulayman Canteau, Lucas Molendi | Relecture de Lucas : nommage en anglais partout (classes, séquences, MCD, MLD, SQL), `name` et `status` des comptes, historique des mandats (0..*, un seul actif), idempotence et SL/TP dans le MLD, lien commission–transaction, types PostgreSQL dans le MLD, `stop` / `stopBySystem` uniformisés, double validation d'un retrait détaillée, `modifyPosition` renvoie `OrderResult` ; OpenAPI 1.1.1 de Paul |
+| 0.7 | 11/12/2026 | Sulayman Canteau | Maquettes Figma des 5 écrans clés (section 3.5, dossier `maquettes/`) |
 
 ## Suivi des contributions
 
@@ -31,7 +32,7 @@ Ce dossier est rédigé pendant que l'équipe termine ses parties. Les parties e
 | --- | --- | --- |
 | [3.2 Cas d'utilisation détaillés](#32-cas-dutilisation-détaillés) | Primaël Adjovi, Esther Kodo | Intégré : 4 fiches relues ; « Se connecter » et « Passer et gérer des ordres » à relire |
 | [3.3 Diagrammes de séquence](#33-diagrammes-de-séquence) | Lucas Molendi | Relus par Lucas ; ses corrections sont intégrées (v0.6) |
-| [3.5 Écrans et maquettes](#35-écrans-et-maquettes) | À attribuer | En attente : liste des écrans et navigation en place, maquettes à produire |
+| [3.5 Écrans et maquettes](#35-écrans-et-maquettes) | Sulayman Canteau | Intégré : 5 maquettes Figma, à relire par l'équipe |
 | [4.5 API REST et temps réel](#45-api-rest-et-temps-réel) | Paul Desplanques | Intégré (OpenAPI 1.1.1) |
 | [5.1 Diagramme de déploiement](#51-diagramme-de-déploiement) | Paul Desplanques | Intégré |
 | [8.1 Matrice des risques du projet](#81-matrice-des-risques-du-projet) | Lucas Molendi | Intégré ; reformulation à valider par Lucas |
@@ -606,9 +607,6 @@ Il n'existe pas d'état « en pause » : pour reprendre, le trader relance une c
 
 ### 3.5 Écrans et maquettes
 
-> [!NOTE]
-> **En attente — à attribuer dans l'équipe.** Les maquettes des écrans clés (wireframes ou Figma) restent à produire. La liste des écrans et leur enchaînement ci-dessous servent de base ; les maquettes seront ajoutées dans un dossier `maquettes/` et référencées ici.
-
 L'application compte 12 écrans, responsive de 360 à 1440 px, en thème sombre. Chaque page affiche la mention « démonstration ».
 
 | Écran | Contenu | Priorité |
@@ -650,6 +648,28 @@ flowchart LR
 ```
 
 Un menu permanent donne accès à Mes comptes, Terminal, Fournisseurs, Bots, Notifications et Paramètres depuis tous les écrans connectés.
+
+**Maquettes des 5 écrans clés de la V1.** Elles sont réalisées sur Figma ([fichier Figma](https://www.figma.com/design/Ct1kY8jBIe6XzHIAOYgca2)), avec une bibliothèque de composants locaux réutilisée par tous les écrans : bouton, étiquette, onglet de menu, en-tête, bandeau de démonstration, indicateur, carte de compte, carte de bot. Ces composants préfigurent les composants React. Les exports en image sont dans le dossier [maquettes/](maquettes/). Les chiffres affichés sont des données d'exemple.
+
+| Écran | Exigences | Maquette |
+| --- | --- | --- |
+| Mes comptes | CPT-01 à 03 | [01-mes-comptes.png](maquettes/01-mes-comptes.png) |
+| Terminal de trading | TRD-01 à 04, TRD-06, PRX-03 | [02-terminal-de-trading.png](maquettes/02-terminal-de-trading.png) |
+| Analyse du compte | ANA-01 à 05, CPT-03 | [03-analyse-du-compte.png](maquettes/03-analyse-du-compte.png) |
+| Fournisseurs et copie | CPY-01 à 03, CPY-05, CPY-06 | [04-fournisseurs-et-copie.png](maquettes/04-fournisseurs-et-copie.png) |
+| Mes bots | BOT-01 à 05 | [05-mes-bots.png](maquettes/05-mes-bots.png) |
+
+![Mes comptes](maquettes/01-mes-comptes.png)
+
+![Terminal de trading](maquettes/02-terminal-de-trading.png)
+
+![Analyse du compte](maquettes/03-analyse-du-compte.png)
+
+![Fournisseurs et copie](maquettes/04-fournisseurs-et-copie.png)
+
+![Mes bots](maquettes/05-mes-bots.png)
+
+Les 7 autres écrans (accueil public, connexion, catalogue des bots, profil d'un fournisseur en page seule, paramètres, back-office, notifications) reprennent ces composants ; ils seront dessinés au fil des sprints.
 
 ---
 
@@ -1170,7 +1190,7 @@ Criticité = probabilité × impact : **Élevée** à traiter en priorité, **Mo
 | 9 | ~~Colonnes nom et statut des comptes de trading, présentes dans l'OpenAPI mais pas dans le MLD ni le diagramme de classes~~ **Tranché le 11/12/2026** : `name` et `status` ajoutés au diagramme de classes, au MLD et au SQL | Équipe DEV | — |
 | 10 | ~~Langue du code~~ **Tranché le 11/12/2026** : tout en anglais (classes, séquences, MCD, MLD, SQL, code), documentation en français | Équipe DEV | — |
 | 11 | Navigateurs pris en charge (proposition : deux dernières versions de Chrome, Edge, Firefox, Safari) | Équipe DEV, Product Owner | Tests Playwright, recette |
-| 12 | Outil et responsable des maquettes | Équipe DEV | Section 3.5 |
+| 12 | ~~Outil et responsable des maquettes~~ **Tranché le 11/12/2026** : Figma, maquettes des 5 écrans clés faites par Sulayman Canteau | Équipe DEV | — |
 
 ---
 
@@ -1189,6 +1209,6 @@ Criticité = probabilité × impact : **Élevée** à traiter en priorité, **Mo
 | Spécification OpenAPI | [api/openapi.yaml](api/openapi.yaml) |
 | Dépôt Git et README | [SDV-B3-Dev-Projet-d-etude/Docs](https://github.com/SDV-B3-Dev-Projet-d-etude/Docs), [README.md](README.md) |
 | Cahiers des charges | [cahiers-des-charges/](cahiers-des-charges/) |
-| Maquettes | En attente (section 3.5) |
+| Maquettes des écrans clés | [maquettes/](maquettes/) (PNG) et [fichier Figma](https://www.figma.com/design/Ct1kY8jBIe6XzHIAOYgca2) |
 
 Les diagrammes sont écrits en Mermaid : le fichier source est le fichier Markdown lui-même, et GitHub les affiche en image. Pour une version haute définition, chaque diagramme peut être exporté en SVG ou PNG avec Mermaid CLI (`npx @mermaid-js/mermaid-cli -i fichier.md -o fichier.svg`).
