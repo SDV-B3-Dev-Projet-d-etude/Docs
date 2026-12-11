@@ -8,7 +8,7 @@
 
 <p class="cover-sub"><strong>Plateforme de trading, de copy trading et de bots construite sur MetaTrader 5</strong><br/>Version 1 — comptes de démonstration</p>
 
-<p class="cover-version">Version 1.2 — 11 décembre 2026<br/>Statut : relue et validée par l'équipe DEV, soumise à l'enseignant</p>
+<p class="cover-version">Version 1.3 — 11 décembre 2026<br/>Statut : relue et validée par l'équipe DEV, soumise à l'enseignant</p>
 
 <p class="cover-team"><strong>Rédaction :</strong> Sulayman Canteau, Product Owner<br/><strong>Équipe DEV :</strong> Sulayman Canteau, Lucas Molendi, Primaël Adjovi, Esther Kodo, Paul Desplanques<br/><strong>Équipe SRC (serveurs et réseau) :</strong> Yanick Mbaihingabe, Camelia Djenid, Mohamed Elemin, Mathis Tomassini</p>
 
@@ -26,7 +26,7 @@
 | Référence | DTAC-PT-V1 |
 | Projet | Projet d'étude B3 Développeur Web — Sup de Vinci Nantes (2026-2027) |
 | Produit | Plateforme de trading construite sur MetaTrader 5 : trading, copy trading, analyse de compte, bots de trading. Nom de travail utilisé dans les maquettes : *Lumen Trade* (nom et logo inventés) |
-| Version | 1.2 |
+| Version | 1.3 |
 | Date | 11/12/2026 |
 | Statut | Relue et validée par l'équipe DEV ; soumise à l'enseignant dans la pull request n°2 |
 | Rédaction | Sulayman Canteau (Product Owner), avec les contributions de l'équipe DEV (voir le suivi des contributions) |
@@ -69,6 +69,7 @@
 | 1.0 | 11/12/2026 | Équipe DEV | Version relue et validée par l'équipe : ORM TypeORM, navigateur Chrome, profil fournisseur publié seulement avec des statistiques, matrice des risques validée par Lucas Molendi, maquettes validées |
 | 1.1 | 11/12/2026 | Sulayman Canteau | Partie introductive complète : page de garde, fiche du document, diffusion et validation, sommaire détaillé, contexte, organisation et objectifs mesurables, périmètre inclus et exclu, hypothèses, glossaire métier, technique et des sigles, documents de référence et normes |
 | 1.2 | 11/12/2026 | Équipe DEV | Pont MT5 écrit en Rust au lieu de C# / .NET 8 (décision de l'équipe) : choix technologiques, décision D3, composants, déploiement, tests, conventions et installation mis à jour ; point ouvert 13 ajouté ; logo de Sup de Vinci sur la page de garde |
+| 1.3 | 11/12/2026 | Sulayman Canteau, Paul Desplanques | Suite aux retours sur le projet : authentification du WebSocket par le premier message (plus de jeton dans l'URL, fermeture `4401` à l'expiration), compteurs de la limite de débit partagés dans Redis, journaux techniques et journal d'audit distingués (5.4), liens directs vers les séquences S3 et S4 |
 
 ## Suivi des contributions
 
@@ -819,8 +820,8 @@ Les six scénarios de référence du cahier des charges sont décrits en Mermaid
 | --- | --- | --- |
 | S1 — Inscription et première connexion avec TOTP | [13-sequence-s1-inscription.md](diagrammes/13-sequence-s1-inscription.md) | `User.createFromToken`, `User.openAccount`, `Mt5Gateway.createAccount` |
 | S2 — Passer un ordre et suivre la position | [14-sequence-s2-ordre.md](diagrammes/14-sequence-s2-ordre.md) | `TradingAccount.placeOrder`, `modifyPosition`, `closePosition` ; `RiskLimit.check` «complet» ; `Notification.send` ; `AccountStats.compute` ; `Mt5Gateway.sendOrder`, `modifyPosition`, `closePosition`, `readAccount` |
-| S3 — Activer une copie et répliquer un ordre | [09-sequence.md](diagrammes/09-sequence.md) | `CopySubscription.activate`, `replicate`, `stop`, `stopBySystem` ; `TradingAccount.placeOrder`, `closePosition` ; `Notification.send` ; `CopyMandate.isValid`, `RiskLimit.check` et `Commission.compute` «complet» ; `Mt5Gateway.sendOrder`, `closePosition` |
-| S4 — Bot : signal, ordre et arrêt sur perte max | [09-sequence.md](diagrammes/09-sequence.md) | `BotInstance.start`, `computeSignal`, `log`, `stop`, `stopBySystem` ; `TradingAccount.placeOrder` ; `Notification.send` ; `RiskLimit.check` «complet» ; `Mt5Gateway.sendOrder` |
+| S3 — Activer une copie et répliquer un ordre | [09-sequence.md, partie S3](diagrammes/09-sequence.md#s3--activer-une-copie-et-répliquer-un-ordre-du-fournisseur) | `CopySubscription.activate`, `replicate`, `stop`, `stopBySystem` ; `TradingAccount.placeOrder`, `closePosition` ; `Notification.send` ; `CopyMandate.isValid`, `RiskLimit.check` et `Commission.compute` «complet» ; `Mt5Gateway.sendOrder`, `closePosition` |
+| S4 — Bot : signal, ordre et arrêt sur perte max | [09-sequence.md, partie S4](diagrammes/09-sequence.md#s4--bot--signal-ordre-et-arrêt-sur-perte-maximale) | `BotInstance.start`, `computeSignal`, `log`, `stop`, `stopBySystem` ; `TradingAccount.placeOrder` ; `Notification.send` ; `RiskLimit.check` «complet» ; `Mt5Gateway.sendOrder` |
 | S5 — Suspension par un administrateur | [15-sequence-s5-suspension.md](diagrammes/15-sequence-s5-suspension.md) | `User.suspend`, `liftSuspension` ; `TradingAccount.suspend`, `liftSuspension`, `closePosition` ; `CopySubscription.stopBySystem` ; `BotInstance.stopBySystem` ; `AuditLog.record` ; `Notification.send` ; `Mt5Gateway.disableTrading`, `enableTrading`, `closePosition` |
 | S6 — Dépôt et retrait «complet» | [16-sequence-s6-depot-retrait.md](diagrammes/16-sequence-s6-depot-retrait.md) | `TradingAccount.deposit`, `requestWithdrawal` ; `PaymentMethod.verify` ; `Transaction.confirm`, `approve` ; `AuditLog.record` ; `Mt5Gateway.credit`, `debit`, `readAccount` |
 
@@ -1054,7 +1055,7 @@ Les ports 3001 à 3005 suivent l'ordre des services ci-dessus : c'est une propos
 | De → vers | Protocole | Contenu |
 | --- | --- | --- |
 | Navigateur → passerelle | HTTPS, REST `/api/v1` | Requêtes de l'utilisateur, jeton Bearer |
-| Navigateur ↔ passerelle | WSS `/ws/v1` | Canaux `prices:{symbole}`, `account:{id}`, `positions:{id}`, `copy:{subscriptionId}`, `bot:{instanceId}`, `notifications` ; ping toutes les 20 s |
+| Navigateur ↔ passerelle | WSS `/ws/v1`, authentifié par le premier message (jamais de jeton dans l'URL) | Canaux `prices:{symbole}`, `account:{id}`, `positions:{id}`, `copy:{subscriptionId}`, `bot:{instanceId}`, `notifications` ; ping toutes les 20 s |
 | Navigateur ↔ Keycloak | OIDC Authorization Code + PKCE | Connexion, TOTP, jetons |
 | Passerelle → services | HTTP interne | Requêtes validées et routées |
 | Services → pont MT5 | HTTP interne (port 5000) | Création de compte, ordres, lecture d'état |
@@ -1069,7 +1070,9 @@ Règles d'échange communes :
 - **Idempotence** : chaque ordre porte l'en-tête `Idempotency-Key` ; une même clé renvoie le résultat déjà enregistré sans créer de seconde position (DEV-TRD-02).
 - **Pagination** par curseur (`?cursor=&limit=`, 100 au maximum) ; la réponse renvoie `nextCursor`, `null` à la dernière page.
 - **Montants** en chaînes décimales (`"1250.50"`) pour éviter les erreurs d'arrondi ; dates en ISO 8601, en UTC.
+- **Authentification du WebSocket** : le navigateur ne peut pas ajouter d'en-tête à une connexion WebSocket, et un jeton placé dans l'URL finirait dans les journaux de Nginx. Le client ouvre donc `wss://<domaine>/ws/v1` sans jeton ; un utilisateur connecté envoie aussitôt le message `{"op":"auth","token":"<jeton d'accès>"}` comme premier message. Sans authentification, seuls les canaux publics `prices:*` sont autorisés, et toute demande d'abonnement à un canal privé (`account`, `positions`, `copy`, `bot`, `notifications`) est refusée. Avant l'expiration du jeton, le client renvoie un message `auth` avec le jeton renouvelé par Keycloak ; si le jeton expire sans renouvellement, la passerelle ferme la connexion avec le code `4401` et le client se reconnecte.
 - **Deux instances par service** : les messages WebSocket passent par Redis pub/sub pour atteindre le bon client, et une tâche qui ne doit tourner qu'une fois (instantané, bot, réplication) prend un verrou Redis.
+- **Limite de débit partagée** : les compteurs de la limite de débit (10 ordres par seconde et par compte, 100 requêtes par minute et par IP) sont tenus dans Redis, pas dans la mémoire de la passerelle. Les 2 instances voient donc la même limite : sans compteur partagé, chacune compterait de son côté et la limite réelle doublerait.
 
 Parcours d'un ordre copié (S3) : le fournisseur ouvre une position → MT5 la notifie au pont → le pont publie `deal.opened` dans Redis Streams → svc-copy calcule le volume de chaque copieur → il envoie un ordre par copieur au pont, avec une clé d'idempotence → le résultat est écrit dans `copy_executions` et poussé au copieur par WebSocket.
 
@@ -1096,7 +1099,7 @@ Points du contrat repris par les séquences :
 - **Création d'un compte démo** : solde initial fixe de 10 000 € et levier du groupe MT5 ; le client ne choisit ni l'un ni l'autre.
 - **Ordres** : un seul point d'entrée, `POST .../orders`, dont le corps varie selon le type (`market`, `limit`, `stop`) ; un refus renvoie son code métier dans `rejectCode`.
 - **Erreurs** : `application/problem+json` avec le champ `code` (section 4.4). Depuis la version 1.1.1, les routes renvoient aussi `429` (limite de débit dépassée) et `502` quand le serveur MT5 est injoignable (code `MT5_UNAVAILABLE`).
-- **Temps réel** : OpenAPI ne décrit pas les WebSocket ; le canal `wss://<domaine>/ws/v1` est documenté dans le fichier sous `GET /ws/v1` (connexion avec le même jeton, abonnement aux canaux de la section 4.4, messages JSON).
+- **Temps réel** : OpenAPI ne décrit pas les WebSocket ; le canal `wss://<domaine>/ws/v1` est documenté dans le fichier sous `GET /ws/v1` (authentification par le premier message `auth`, abonnement aux canaux, messages JSON : voir la section 4.4).
 - **Serveurs** : développement sur `http://localhost:3000/api/v1` ; les domaines de recette et de démo restent à fixer par l'équipe SRC.
 
 Toute modification du contrat passe par une pull request sur `api/openapi.yaml`, et la CI vérifie le schéma (section 7.1).
@@ -1223,7 +1226,8 @@ Chaque service expose `/health` et `/metrics` (format Prometheus) et écrit des 
 
 | Sujet | V1 | «complet» |
 | --- | --- | --- |
-| Journaux | JSON avec identifiant de corrélation, centralisés dans Loki, conservés 30 jours | Inaltérables, conservés 5 ans |
+| Journaux techniques (Loki) | JSON avec identifiant de corrélation, centralisés dans Loki, conservés 30 jours ; servent au diagnostic, pas de preuve | Durée de conservation à fixer avec l'équipe SRC |
+| Journal d'audit (`audit_log`, en base) | Actions sensibles (suspensions, changements de symboles, connexions au back-office) ; ajout seul, un trigger refuse toute modification ; conservé 30 jours | Inaltérable, conservé 5 ans (DEV-REG-02) |
 | Alertes | Toute panne déclenche une alerte en moins de 2 minutes (Grafana, équipe SRC) | Idem, astreinte |
 | Sauvegarde de la base | Chaque nuit, copie chiffrée hors du serveur | Continue (journaux de transactions) + copie hors site immuable |
 | Sauvegarde des serveurs | Points de contrôle Hyper-V | Images régulières |
@@ -1268,10 +1272,10 @@ Règles : le fournisseur garde tous les droits du trader. L'administrateur ne pa
 | Sujet | Mesure | Où |
 | --- | --- | --- |
 | Authentification | OIDC Authorization Code + PKCE, TOTP obligatoire, blocage 15 min après 5 échecs | Keycloak |
-| Jetons | Signature, expiration et audience vérifiées sur chaque requête | Passerelle |
+| Jetons | Signature, expiration et audience vérifiées sur chaque requête ; sur le WebSocket, jeton envoyé dans le premier message et jamais dans l'URL, connexion fermée (code `4401`) à l'expiration sans renouvellement | Passerelle |
 | Autorisation | Rôle vérifié par la passerelle, puis rôle et propriété du compte revérifiés par chaque service | Passerelle, services |
 | Entrées | Validation de toutes les entrées (DTO + class-validator), requêtes SQL paramétrées via l'ORM | Services |
-| Débit | 10 ordres par seconde et par compte, 100 requêtes par minute et par IP sur les routes publiques | Passerelle |
+| Débit | 10 ordres par seconde et par compte, 100 requêtes par minute et par IP sur les routes publiques ; compteurs partagés dans Redis entre les 2 instances | Passerelle, Redis |
 | Navigateur | En-têtes CSP et HSTS, CORS limité au domaine de la plateforme | Passerelle, Nginx |
 | Secrets | Variables d'environnement ou secrets Docker, jamais dans le dépôt ; `.env.example` sans valeur | Tous |
 | Dépendances | `npm audit` et Trivy sur les images en CI ; référence OWASP Top 10 | CI |
