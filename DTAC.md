@@ -6,7 +6,7 @@
 
 <p class="cover-sub"><strong>Plateforme de trading, de copy trading et de bots construite sur MetaTrader 5</strong><br/>Version 1 — comptes de démonstration</p>
 
-<p class="cover-version">Version 1.1 — 11 décembre 2026<br/>Statut : relue et validée par l'équipe DEV, soumise à l'enseignant</p>
+<p class="cover-version">Version 1.2 — 11 décembre 2026<br/>Statut : relue et validée par l'équipe DEV, soumise à l'enseignant</p>
 
 <p class="cover-team"><strong>Rédaction :</strong> Sulayman Canteau, Product Owner<br/><strong>Équipe DEV :</strong> Sulayman Canteau, Lucas Molendi, Primaël Adjovi, Esther Kodo, Paul Desplanques<br/><strong>Équipe SRC (serveurs et réseau) :</strong> Yanick Mbaihingabe, Camelia Djenid, Mohamed Elemin, Mathis Tomassini</p>
 
@@ -24,7 +24,7 @@
 | Référence | DTAC-PT-V1 |
 | Projet | Projet d'étude B3 Développeur Web — Sup de Vinci Nantes (2026-2027) |
 | Produit | Plateforme de trading construite sur MetaTrader 5 : trading, copy trading, analyse de compte, bots de trading. Nom de travail utilisé dans les maquettes : *Lumen Trade* (nom et logo inventés) |
-| Version | 1.1 |
+| Version | 1.2 |
 | Date | 11/12/2026 |
 | Statut | Relue et validée par l'équipe DEV ; soumise à l'enseignant dans la pull request n°2 |
 | Rédaction | Sulayman Canteau (Product Owner), avec les contributions de l'équipe DEV (voir le suivi des contributions) |
@@ -66,6 +66,7 @@
 | 0.8 | 11/12/2026 | Sulayman Canteau | Cas détaillés validés par Esther Kodo et Primaël Adjovi ; routes de dépôt et de retrait signalées comme hors OpenAPI V1 |
 | 1.0 | 11/12/2026 | Équipe DEV | Version relue et validée par l'équipe : ORM TypeORM, navigateur Chrome, profil fournisseur publié seulement avec des statistiques, matrice des risques validée par Lucas Molendi, maquettes validées |
 | 1.1 | 11/12/2026 | Sulayman Canteau | Partie introductive complète : page de garde, fiche du document, diffusion et validation, sommaire détaillé, contexte, organisation et objectifs mesurables, périmètre inclus et exclu, hypothèses, glossaire métier, technique et des sigles, documents de référence et normes |
+| 1.2 | 11/12/2026 | Équipe DEV | Pont MT5 écrit en Rust au lieu de C# / .NET 8 (décision de l'équipe) : choix technologiques, décision D3, composants, déploiement, tests, conventions et installation mis à jour ; point ouvert 13 ajouté |
 
 ## Suivi des contributions
 
@@ -301,7 +302,7 @@ Ces fonctions sont **conçues** dans ce dossier (classes, tables, séquences) po
 | MetaApi | Service en ligne qui donne accès à des comptes MT5 de démonstration ; utilisé en développement |
 | MetaTrader 5 (MT5) | Logiciel de trading utilisé par les brokers : il tient les comptes, les soldes et exécute les ordres |
 | OpenAPI | Format standard de description d'une API REST |
-| Pont MT5 (mt5-gateway) | Notre service .NET, seul composant autorisé à parler au serveur MT5, derrière l'interface `Mt5Gateway` |
+| Pont MT5 (mt5-gateway) | Notre service écrit en Rust, seul composant autorisé à parler au serveur MT5, derrière l'interface `Mt5Gateway` |
 | Realm Keycloak | Espace de configuration de Keycloak : utilisateurs, rôles, clients, règles de connexion |
 | Redis Streams | Journal d'événements de Redis, utilisé entre les services |
 | Reverse proxy | Serveur frontal (Nginx) qui reçoit le trafic d'Internet et le transmet à l'application |
@@ -425,7 +426,7 @@ Les exigences détaillées sont dans le [cahier des charges de développement](c
 
 | Type | Contrainte | Conséquence pour la conception |
 | --- | --- | --- |
-| Technique imposée | MetaTrader 5 exécute les ordres et tient les soldes ; son API Manager est une bibliothèque Windows | Pont MT5 en .NET sur une VM Windows, derrière l'interface `Mt5Gateway` |
+| Technique imposée | MetaTrader 5 exécute les ordres et tient les soldes ; son API Manager est une bibliothèque Windows (C++) | Pont MT5 en Rust sur une VM Windows, derrière l'interface `Mt5Gateway` ; l'API Manager est appelée par une fine couche C++ exposée à Rust |
 | Technique imposée | Pile du cahier des charges : React, NestJS, PostgreSQL + TimescaleDB, Redis, Keycloak, Docker | Section 4.8 |
 | Hébergement | Hyperviseur Hyper-V de l'école, administré par l'équipe SRC ; pare-feu qui refuse tout par défaut | Chaque port et chaque flux sont listés et livrés à l'équipe SRC |
 | Dépendance | Accès MT5 (licence, identifiants API Manager) fournis par l'équipe SRC | Développement sur MetaApi et sur un faux MT5 en attendant |
@@ -986,7 +987,7 @@ Principes retenus :
 - **MT5 source de vérité** pour les soldes, positions et transactions ; notre base garde le reste et une copie de l'historique pour l'analyse.
 - **Services sans état**, en 2 instances minimum : l'état vit dans PostgreSQL et Redis, jamais en mémoire d'un service.
 - **Événements entre services** par Redis Streams (`deal.opened`, prix, suspensions), Kafka seulement si la charge l'exige plus tard.
-- **Un seul langage métier (TypeScript)** ; .NET uniquement dans le pont, là où l'API Manager de MT5 l'impose.
+- **Un seul langage métier (TypeScript)** ; Rust uniquement dans le pont MT5, pour un service rapide, sûr en mémoire et qui tourne sur la VM Windows à côté du serveur MT5.
 
 ### 4.2 Schéma C4 : contexte et conteneurs
 
@@ -1030,7 +1031,7 @@ Niveau 2, **conteneurs** : c'est le diagramme de la section 4.1 (application web
 | svc-copy | NestJS | 3003 | Profils fournisseurs, abonnements, moteur de réplication | CPY-01 à 06, DEV-CPY-01/02 |
 | svc-bots | NestJS | 3004 | Catalogue, instances, signaux, journal, redémarrage | BOT-01 à 05, DEV-BOT-01 |
 | svc-notifications | NestJS | 3005 | Notifications in-app (WebSocket) et e-mail | NOT-01, NOT-02 |
-| mt5-gateway | C# / .NET 8 | 5000 | Implémente `Mt5Gateway` sur l'API Manager ; seul composant qui parle à MT5 | DEV-TRD-01, BOT-03 |
+| mt5-gateway | Rust (Tokio, Axum) | 5000 | Implémente `Mt5Gateway` sur l'API Manager (via une couche C++) ; seul composant qui parle à MT5 | DEV-TRD-01, BOT-03 |
 | Keycloak | Keycloak (conteneur) | 8080 | Inscription, connexion OIDC + PKCE, TOTP, rôles `trader`, `provider`, `admin` | AUTH-01 à 05, DEV-AUTH-01 |
 | «complet» Service Conformité et paiements | NestJS | à définir | KYC, questionnaire d'adéquation, dépôts et retraits, webhooks des prestataires | KYC-01 à 03, CPT-04, DEV-PAY-01/02 |
 
@@ -1133,13 +1134,13 @@ Règles de données :
 | Données côté client | TanStack Query | Cache et resynchronisation des données serveur sans code maison | Redux (beaucoup de code pour le même résultat) |
 | Graphiques de prix | Lightweight Charts | Gratuit, conçu pour les bougies financières, léger | Chart.js (pas fait pour la finance), widget TradingView (pas maîtrisable) |
 | Services | NestJS (Node.js, TypeScript) | Structure en modules, injection de dépendances, OpenAPI et WebSocket intégrés, même langage que le front | Express seul (pas de structure), Spring Boot (second langage pour toute l'équipe) |
-| Pont MT5 | C# / .NET 8 | Imposé : l'API Manager MT5 est une bibliothèque Windows .NET | — |
+| Pont MT5 | Rust (Tokio pour l'asynchrone, Axum pour l'API HTTP interne) ; API Manager appelée par FFI à travers une fine couche C++ | Décision de l'équipe : performances proches du C++, sûreté mémoire sans ramasse-miettes (pas de pause pendant l'envoi d'un ordre), un seul binaire à déployer sur la VM Windows | C# / .NET 8 (version .NET de l'API Manager plus simple à appeler, mais second environnement d'exécution) |
 | Base de données | PostgreSQL 16 + TimescaleDB | Relationnel et transactionnel pour le registre, séries temporelles dans la même base | MongoDB (pas de transactions fortes entre documents), InfluxDB (deuxième base à gérer) |
 | Cache et événements | Redis 7 (cache, pub/sub, Streams) | Un seul outil pour le cache, la diffusion WebSocket entre instances et les événements | RabbitMQ ou Kafka (un outil de plus, surdimensionné pour la V1) |
 | Identité | Keycloak | OIDC, PKCE, TOTP et rôles standard ; aucun mot de passe chez nous | Authentification maison (risquée), Auth0 (payant, données hors de l'école) |
 | Conteneurs | Docker + Docker Compose | Même environnement du poste au serveur, simple à livrer à l'équipe SRC | Kubernetes (gardé pour le produit complet) |
 | Intégration continue | GitHub Actions | Le code est sur GitHub, gratuit pour le projet | GitLab CI (autre plateforme) |
-| Tests | Vitest, xUnit, Testcontainers, Playwright, k6 | Rapides, gratuits, couvrent unitaire, intégration, bout en bout et charge | Jest (plus lent), Cypress (moins adapté aux tests de charge et au WebSocket), JMeter (plus lourd) |
+| Tests | Vitest, `cargo test`, Testcontainers, Playwright, k6 | Rapides, gratuits, couvrent unitaire, intégration, bout en bout et charge | Jest (plus lent), Cypress (moins adapté aux tests de charge et au WebSocket), JMeter (plus lourd) |
 | Diagrammes | Mermaid dans le dépôt | Versionnés avec le code, relus en pull request, affichés par GitHub | Visual Paradigm ou draw.io (fichiers binaires difficiles à relire) |
 | ORM | TypeORM | Intégration officielle à NestJS (`@nestjs/typeorm`), entités écrites en classes TypeScript proches du diagramme de classes, migrations versionnées | Prisma (schéma dans un langage à part, moins proche du modèle objet), Sequelize (typage TypeScript plus faible) |
 
@@ -1149,7 +1150,7 @@ Règles de données :
 | --- | --- | --- | --- |
 | D1 | Passerelle unique NestJS devant 5 services | Un seul point de contrôle du jeton, des rôles et du débit | Exposer chaque service |
 | D2 | Pont MT5 derrière l'interface `Mt5Gateway` | Développer sans serveur MT5 (MetaApi, faux MT5), puis basculer sur l'API Manager sans toucher aux services | Appeler MT5 depuis chaque service |
-| D3 | TypeScript partout, .NET seulement dans le pont | Un seul langage pour l'équipe ; l'API Manager MT5 est une bibliothèque Windows | Tout en .NET |
+| D3 | TypeScript partout, Rust seulement dans le pont MT5 | Un seul langage métier pour l'équipe ; un pont rapide et sûr en mémoire, au plus près de l'API Manager (bibliothèque Windows C++) | Pont en C# / .NET 8, tout en .NET |
 | D4 | Keycloak pour l'identité | OIDC, PKCE et TOTP standard, aucun mot de passe chez nous | Authentification maison |
 | D5 | PostgreSQL + TimescaleDB, MT5 source de vérité | Une seule base pour le registre et les séries temporelles | Base de séries temporelles séparée |
 | D6 | Redis Streams pour les événements | Suffit pour la V1, déjà présent pour le cache | Kafka, gardé pour plus tard |
@@ -1169,7 +1170,7 @@ Le diagramme complet est dans [12-deploiement.md](diagrammes/12-deploiement.md) 
 | Poste client | Navigateur web | Application web React | — |
 | Reverse proxy (DMZ) | VM Linux, Nginx, certificat TLS | Configuration Nginx, fichiers statiques du front | 80 (redirige), 443 (HTTPS, WSS) |
 | Hôte applicatif (Applications) | VM Linux, Docker Compose | trading-gateway, 5 services, conteneur Keycloak | 3000, 3001 à 3005, 8080 — internes |
-| Serveur MT5 (Applications) | VM Windows Server | Serveur MetaTrader 5 démo, mt5-gateway (.NET 8) | API Manager, 5000 — internes |
+| Serveur MT5 (Applications) | VM Windows Server | Serveur MetaTrader 5 démo, mt5-gateway (Rust) | API Manager, 5000 — internes |
 | Hôte données (Données) | VM Linux, Docker | PostgreSQL 16 + TimescaleDB, Redis 7 | 5432, 6379 — internes |
 | Hôte supervision (Administration) | VM Linux, Docker | Prometheus, Grafana, Loki, sauvegarde | 9090, 3000, 3100 — VPN uniquement |
 
@@ -1320,7 +1321,7 @@ Vérification : scan OWASP ZAP sur la recette, test d'intrusion par l'équipe SR
 
 | Niveau | Outil | Cible |
 | --- | --- | --- |
-| Unitaires | Vitest (TypeScript), xUnit (C#) | 70 % de couverture sur les calculs : marge, statistiques, volumes de copie, règles des bots |
+| Unitaires | Vitest (TypeScript), `cargo test` (Rust) | 70 % de couverture sur les calculs : marge, statistiques, volumes de copie, règles des bots |
 | Intégration | Testcontainers (PostgreSQL, Redis) + `FakeMt5Gateway` | Chaque route de l'API, cas nominal et erreurs |
 | Contrat | Validation du schéma OpenAPI en CI | Aucune rupture non versionnée |
 | Bout en bout | Playwright | Inscription + TOTP, ordre, copie, bot |
@@ -1350,7 +1351,7 @@ Les critères d'acceptation de la V1 deviennent les cas de recette. Ils sont ex�
 
 ### 7.3 Conventions de code
 
-- **TypeScript en mode strict** partout ; ESLint + Prettier, vérifiés en CI ; `dotnet format` pour le pont.
+- **TypeScript en mode strict** partout ; ESLint + Prettier, vérifiés en CI ; `rustfmt` et `clippy` pour le pont, vérifiés en CI.
 - **Nommage** : classes en `PascalCase`, variables et fonctions en `camelCase`, fichiers en `kebab-case`, tables et colonnes en `snake_case`, routes REST en `kebab-case` au pluriel (`/copy-subscriptions`).
 - **Langue** : documentation en français ; code, diagrammes de conception (classes, séquences, MCD, MLD), base de données et API en anglais (décision du 11/12/2026).
 - **Structure d'un service NestJS** : un module par domaine, avec contrôleur, service, dépôt et DTO ; aucune règle métier dans les contrôleurs.
@@ -1371,7 +1372,7 @@ Règles Git : branche `main` protégée, une branche par ticket Jira, pull reque
 > [!NOTE]
 > **En attente — création du monorepo (ticket KAN-10).** Les commandes ci-dessous décrivent la procédure cible ; elles seront vérifiées et mises à jour dès que le dépôt de code existe.
 
-**Prérequis** : Git, Docker Desktop (ou Docker Engine + Compose), Node.js LTS, SDK .NET 8 pour travailler sur le pont.
+**Prérequis** : Git, Docker Desktop (ou Docker Engine + Compose), Node.js LTS, chaîne Rust stable (`rustup`) pour travailler sur le pont, avec les outils de build C++ de Visual Studio pour la couche API Manager sous Windows.
 
 ```bash
 # 1. Récupérer le code
@@ -1434,6 +1435,7 @@ Criticité = probabilité × impact : **Élevée** à traiter en priorité, **Mo
 | 10 | ~~Langue du code~~ **Tranché le 11/12/2026** : tout en anglais (classes, séquences, MCD, MLD, SQL, code), documentation en français | Équipe DEV | — |
 | 11 | ~~Navigateurs pris en charge~~ **Tranché le 11/12/2026** : Google Chrome uniquement (deux dernières versions) | Équipe DEV | — |
 | 12 | ~~Outil et responsable des maquettes~~ **Tranché le 11/12/2026** : Figma, maquettes des 5 écrans clés faites par Sulayman Canteau | Équipe DEV | — |
+| 13 | Appel de l'API Manager MT5 depuis Rust : la bibliothèque est en C++, il faut une fine couche C++ exposée à Rust (FFI). À valider par un prototype au sprint 1 (connexion, création d'un compte démo, envoi d'un ordre) | Équipe DEV | Délai du pont MT5 ; repli possible sur C# / .NET 8 derrière la même interface `Mt5Gateway`, sans toucher aux services |
 
 ---
 

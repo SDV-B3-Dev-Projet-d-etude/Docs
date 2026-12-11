@@ -29,7 +29,7 @@ flowchart TB
       KC["«container» Keycloak (OIDC + TOTP) :8080"]
     end
     subgraph HMT5["«device» VM Windows Server — Serveur MT5"]
-      BR["«artifact» mt5-gateway (.NET 8, API Manager) :5000"]
+      BR["«artifact» mt5-gateway (Rust, API Manager) :5000"]
       MT5["«executionEnvironment» MetaTrader 5 Server démo<br/>groupes démo · XAUUSD · leviers 30:1 et 20:1"]
     end
   end
