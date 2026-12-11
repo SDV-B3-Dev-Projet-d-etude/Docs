@@ -5,7 +5,7 @@
 | Projet | Projet d'étude B3 Développeur Web — Sup de Vinci Nantes (2026-2027) |
 | Produit | Plateforme de trading construite sur MetaTrader 5 : copy trading, analyse de compte, bots de trading |
 | Document | Dossier technique d'architecture et de conception (DTAC) |
-| Version | 0.7 — brouillon soumis à validation (pull request) |
+| Version | 0.8 — brouillon soumis à validation (pull request) |
 | Date | 11/12/2026 |
 | Rédaction | Sulayman Canteau (Product Owner) |
 | Équipe DEV | Sulayman Canteau, Lucas Molendi, Primaël Adjovi, Esther Kodo, Paul Desplanques |
@@ -23,6 +23,7 @@
 | 0.5 | 11/12/2026 | Sulayman Canteau, Primaël Adjovi, Esther Kodo | Cas détaillés : fiches d'Esther (S'inscrire, Publier son profil de fournisseur, Suspendre) et de Primaël (Analyser l'état de ses comptes) relues et intégrées ; fiches « Se connecter » et « Passer et gérer des ordres » proposées |
 | 0.6 | 11/12/2026 | Sulayman Canteau, Lucas Molendi | Relecture de Lucas : nommage en anglais partout (classes, séquences, MCD, MLD, SQL), `name` et `status` des comptes, historique des mandats (0..*, un seul actif), idempotence et SL/TP dans le MLD, lien commission–transaction, types PostgreSQL dans le MLD, `stop` / `stopBySystem` uniformisés, double validation d'un retrait détaillée, `modifyPosition` renvoie `OrderResult` ; OpenAPI 1.1.1 de Paul |
 | 0.7 | 11/12/2026 | Sulayman Canteau | Maquettes Figma des 5 écrans clés (section 3.5, dossier `maquettes/`) |
+| 0.8 | 11/12/2026 | Sulayman Canteau | Cas détaillés validés par Esther Kodo et Primaël Adjovi ; routes de dépôt et de retrait signalées comme hors OpenAPI V1 |
 
 ## Suivi des contributions
 
@@ -30,7 +31,7 @@ Ce dossier est rédigé pendant que l'équipe termine ses parties. Les parties e
 
 | Partie | Responsable | État |
 | --- | --- | --- |
-| [3.2 Cas d'utilisation détaillés](#32-cas-dutilisation-détaillés) | Primaël Adjovi, Esther Kodo | Intégré : 4 fiches relues ; « Se connecter » et « Passer et gérer des ordres » à relire |
+| [3.2 Cas d'utilisation détaillés](#32-cas-dutilisation-détaillés) | Primaël Adjovi, Esther Kodo | Intégré et validé : 6 fiches relues et validées par leurs auteurs |
 | [3.3 Diagrammes de séquence](#33-diagrammes-de-séquence) | Lucas Molendi | Relus par Lucas ; ses corrections sont intégrées (v0.6) |
 | [3.5 Écrans et maquettes](#35-écrans-et-maquettes) | Sulayman Canteau | Intégré : 5 maquettes Figma, à relire par l'équipe |
 | [4.5 API REST et temps réel](#45-api-rest-et-temps-réel) | Paul Desplanques | Intégré (OpenAPI 1.1.1) |
@@ -215,16 +216,16 @@ Six fiches décrivent les cas principaux, au même format : acteurs, préconditi
 
 | Fiche | Rédaction | État |
 | --- | --- | --- |
-| 3.2.1 S'inscrire | Esther Kodo | Relue et corrigée |
-| 3.2.2 Se connecter (TOTP) | Proposition de Sulayman Canteau | À relire par Esther Kodo |
-| 3.2.3 Analyser l'état de ses comptes | Primaël Adjovi | Relue et corrigée |
-| 3.2.4 Passer et gérer des ordres | Proposition de Sulayman Canteau | À relire par Primaël Adjovi |
-| 3.2.5 Publier son profil de fournisseur | Esther Kodo | Relue et corrigée |
-| 3.2.6 Suspendre un compte, une copie ou un bot | Esther Kodo | Relue et corrigée |
+| 3.2.1 S'inscrire | Esther Kodo | Relue, corrigée et validée |
+| 3.2.2 Se connecter (TOTP) | Sulayman Canteau, Esther Kodo | Relue et validée par Esther Kodo |
+| 3.2.3 Analyser l'état de ses comptes | Primaël Adjovi | Relue, corrigée et validée |
+| 3.2.4 Passer et gérer des ordres | Sulayman Canteau, Primaël Adjovi | Relue et validée par Primaël Adjovi |
+| 3.2.5 Publier son profil de fournisseur | Esther Kodo | Relue, corrigée et validée |
+| 3.2.6 Suspendre un compte, une copie ou un bot | Esther Kodo | Relue, corrigée et validée |
 
 #### 3.2.1 S'inscrire
 
-*Rédigé par Esther Kodo, relu.* Séquence : [S1](diagrammes/13-sequence-s1-inscription.md).
+*Rédigé par Esther Kodo, relu et validé.* Séquence : [S1](diagrammes/13-sequence-s1-inscription.md).
 
 **Acteurs** — principal : Visiteur ; secondaires : Keycloak (gestion des identités), Service e-mail (systèmes).
 
@@ -278,7 +279,7 @@ Six fiches décrivent les cas principaux, au même format : acteurs, préconditi
 
 #### 3.2.2 Se connecter (TOTP)
 
-*Proposition rédigée par Sulayman Canteau, à relire par Esther Kodo.* Séquence : [S1](diagrammes/13-sequence-s1-inscription.md).
+*Rédigé par Sulayman Canteau, relu et validé par Esther Kodo.* Séquence : [S1](diagrammes/13-sequence-s1-inscription.md).
 
 **Acteurs** — principal : Utilisateur inscrit (trader, fournisseur ou administrateur) ; secondaires : Keycloak, Service e-mail (systèmes).
 
@@ -333,7 +334,7 @@ Six fiches décrivent les cas principaux, au même format : acteurs, préconditi
 
 #### 3.2.3 Analyser l'état de ses comptes
 
-*Rédigé par Primaël Adjovi, relu.*
+*Rédigé par Primaël Adjovi, relu et validé.*
 
 **Acteurs** — principal : Trader ; secondaires : Serveur MT5, Keycloak (systèmes).
 
@@ -383,7 +384,7 @@ Six fiches décrivent les cas principaux, au même format : acteurs, préconditi
 
 #### 3.2.4 Passer et gérer des ordres
 
-*Proposition rédigée par Sulayman Canteau, à relire par Primaël Adjovi.* Séquence : [S2](diagrammes/14-sequence-s2-ordre.md).
+*Rédigé par Sulayman Canteau, relu et validé par Primaël Adjovi.* Séquence : [S2](diagrammes/14-sequence-s2-ordre.md).
 
 **Acteurs** — principal : Trader ; secondaires : Serveur MT5, Keycloak (systèmes).
 
@@ -442,7 +443,7 @@ Six fiches décrivent les cas principaux, au même format : acteurs, préconditi
 
 #### 3.2.5 Publier son profil de fournisseur
 
-*Rédigé par Esther Kodo, relu.*
+*Rédigé par Esther Kodo, relu et validé.*
 
 **Acteurs** — principal : Fournisseur (trader qui souhaite partager sa stratégie) ; secondaires : Keycloak (système) ; Trader copieur (consulte le profil une fois publié).
 
@@ -505,7 +506,7 @@ Six fiches décrivent les cas principaux, au même format : acteurs, préconditi
 
 #### 3.2.6 Suspendre un compte, une copie ou un bot
 
-*Rédigé par Esther Kodo, relu.* Séquence : [S5](diagrammes/15-sequence-s5-suspension.md).
+*Rédigé par Esther Kodo, relu et validé.* Séquence : [S5](diagrammes/15-sequence-s5-suspension.md).
 
 **Acteurs** — principal : Administrateur ; secondaires : «complet» Gestionnaire de risque ; Trader (concerné par la suspension) ; Keycloak, Serveur MT5 (systèmes).
 

@@ -4,6 +4,7 @@ Scénario S6 du cahier des charges de développement : CPT-04, DEV-PAY-01, DEV-P
 
 - Les messages envoyés aux objets sont les méthodes du [diagramme de classes](10-classes.md) : `deposit` et `requestWithdrawal` de `TradingAccount`, `verify` de `PaymentMethod`, `confirm` et `approve` de `Transaction`, `credit`, `debit` et `readAccount` de `Mt5Gateway`, `record` de `AuditLog`.
 - **Double validation d'un retrait** au-delà du seuil (DEV-PAY-02) : `Transaction.approve(approver)` est appelée deux fois, par deux responsables différents ; le premier appel passe le statut à `TO_APPROVE`, le second à `APPROVED`. Le même responsable ne peut pas valider deux fois (contrôle aussi en base).
+- Les routes `POST /api/v1/accounts/{id}/deposits` et `POST /api/v1/accounts/{id}/withdrawals` appartiennent au produit complet : elles ne sont pas dans l'OpenAPI de la V1 et y seront ajoutées avec le service Conformité et paiements.
 - Aucune donnée de carte n'est stockée chez nous : seul le jeton du prestataire l'est. Les webhooks sont signés et idempotents (DEV-PAY-01).
 
 ```mermaid
