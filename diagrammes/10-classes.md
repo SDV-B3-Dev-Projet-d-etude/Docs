@@ -1,6 +1,8 @@
 # Diagramme de classes — Plateforme de trading (produit complet)
 
-Les classes marquées «complet» et les liens en pointillés n'existent que dans le produit complet.
+Les classes marquées « complet », les attributs/relations associés et les liens en pointillés n'existent que dans le produit complet.
+
+Ce **diagramme de classes** distingue le socle fonctionnel du **produit complet**, en intégrant les clés d'**idempotence** (`idempotencyKey`), les seuils **SL/TP**, le typage des **rôles** (`RoleCompte`), les contrôles **KYC / mandat / limites de risque** (`RiskLimit`) et le calcul mensuel des **commissions** (`Commission`) alignés sur les ressources exposées par l'API.
 
 ```mermaid
 classDiagram
@@ -22,9 +24,9 @@ classDiagram
     -String groupe
     -String devise
     -decimal soldeInitial
-    -String role
+    -RoleCompte role
     -boolean piloteParBot
-    +passerOrdre(ordre) Deal
+    +passerOrdre(ordre, idempotencyKey) Deal
     +reinitialiser() void
     +getStats(periode) AccountStats
   }
@@ -35,6 +37,7 @@ classDiagram
     -decimal volume
     -decimal profit
     -String origine
+    -String idempotencyKey
   }
   class AccountSnapshot {
     -DateTime ts
@@ -70,6 +73,8 @@ classDiagram
   class CopySubscription {
     -String mode
     -decimal valeur
+    -decimal stopLossPct
+    -decimal takeProfitPct
     -decimal perteMax
     -StatutAutomatisation statut
     +activer() void
@@ -82,6 +87,7 @@ classDiagram
     -decimal volume
     -int latenceMs
     -String statut
+    -String idempotencyKey
   }
   class Bot {
     -String nom
@@ -104,11 +110,13 @@ classDiagram
     -String signal
     -JSON ordre
     -String resultat
+    -String idempotencyKey
   }
   class Notification {
     -String type
     -String canal
     -boolean lu
+    -DateTime createdAt
     +envoyer() void
   }
   class KycVerification {
@@ -178,6 +186,12 @@ classDiagram
     DEMO
     REEL
   }
+  class RoleCompte {
+    <<enumeration>>
+    STANDARD
+    COPIEUR
+    FOURNISSEUR
+  }
 
   User "1" --> "0..*" TradingAccount : possède
   User "1" --> "0..*" Notification : reçoit
@@ -191,17 +205,22 @@ classDiagram
   TradingAccount "1" -- "0..*" BotInstance : pilote
   Bot "1" -- "0..*" BotInstance : instancié en
   BotInstance "1" *-- "0..*" BotLog
+  BotInstance "0..*" --> "0..*" PriceBar : analyse
+  Notification "0..*" --> "0..1" CopySubscription : concerne copie
+  Notification "0..*" --> "0..1" BotInstance : concerne bot
 
   User "1" .. "0..*" KycVerification
   User "1" .. "0..*" SuitabilityAnswer
   User "1" .. "0..*" PaymentMethod
   TradingAccount "1" .. "0..*" Transaction
   Transaction "0..*" .. "1" PaymentMethod
-  CopySubscription "1" .. "0..1" CopyMandate
+  CopySubscription "1" .. "0..*" CopyMandate
   CopySubscription "1" .. "0..*" Commission
+  Commission "0..1" .. "0..1" Transaction
   TradingAccount "1" .. "0..1" RiskLimit
 
   CopySubscription ..> StatutAutomatisation
   BotInstance ..> StatutAutomatisation
   TradingAccount ..> TypeCompte
+  TradingAccount ..> RoleCompte
 ```
