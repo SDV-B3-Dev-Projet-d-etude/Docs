@@ -12,6 +12,12 @@ Plateforme de trading construite autour de MetaTrader 5, avec copy trading, anal
 | [Cahier des charges — Réseau et infrastructure](cahiers-des-charges/Cahier_des_charges_Reseau_Infrastructure.pdf) | Zones réseau, adressage, flux, serveurs, sécurité, supervision |
 | [Cahier des charges commun](cahiers-des-charges/Cahier_des_charges_commun.pdf) | Vision, acteurs, exigences résumées, organisation des deux équipes, planning |
 
+## Dossier technique d'architecture
+
+| Document | Contenu |
+| --- | --- |
+| [DTAC](DTAC.md) | Architecture applicative, communications, données, cas d'utilisation détaillés (scénario, écarts, règles), séquences, déploiement, sécurité, supervision, CI/CD, décisions et points ouverts |
+
 ## Diagrammes UML (Mermaid)
 
 Les diagrammes s'affichent directement sur GitHub. Chaque élément renvoie aux exigences du cahier des charges de développement (AUTH-01, TRD-03, CPY-05…).
@@ -26,15 +32,16 @@ Les diagrammes s'affichent directement sur GitHub. Chaque élément renvoie aux 
 | 6 | Cas détaillé — Suspendre un compte, une copie ou un bot | [06-cas-detaille-suspension.md](diagrammes/06-cas-detaille-suspension.md) |
 | 7 | Activités — Copy trading et bot de trading | [07-activites.md](diagrammes/07-activites.md) |
 | 8 | États-transitions — Copie ou bot | [08-etats-transitions.md](diagrammes/08-etats-transitions.md) |
-| 9 | Séquence — Copy trading et bot de trading | [09-sequence.md](diagrammes/09-sequence.md) |
+| 9 | Séquences S3 et S4 — Copy trading et bot de trading | [09-sequence.md](diagrammes/09-sequence.md) |
 | 10 | Classes | [10-classes.md](diagrammes/10-classes.md) |
 | 11 | MLD (modèle logique de données) | [11-mld.md](diagrammes/11-mld.md) |
+| 12 | Séquence S1 — Inscription et première connexion avec TOTP | [12-sequence-s1-inscription.md](diagrammes/12-sequence-s1-inscription.md) |
+| 13 | Séquence S2 — Passer un ordre et suivre la position | [13-sequence-s2-ordre.md](diagrammes/13-sequence-s2-ordre.md) |
+| 14 | Séquence S5 — Suspension par un administrateur | [14-sequence-s5-suspension.md](diagrammes/14-sequence-s5-suspension.md) |
+| 15 | Séquence S6 — Dépôt et retrait (produit complet) | [15-sequence-s6-depot-retrait.md](diagrammes/15-sequence-s6-depot-retrait.md) |
+| 16 | Déploiement | [16-deploiement.md](diagrammes/16-deploiement.md) |
 
-## À venir
-
-- Diagrammes de séquence des autres scénarios (S1, S2, S5, S6 du cahier de développement)
-- Diagramme de déploiement
-- DTAC (dossier technique d'architecture)
+Dans les diagrammes de séquence, chaque message envoyé à un objet est une méthode du diagramme de classes.
 
 ## Validation
 

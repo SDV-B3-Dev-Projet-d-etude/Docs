@@ -2,6 +2,8 @@
 
 Les classes marquées «complet» et les liens en pointillés n'existent que dans le produit complet.
 
+Les méthodes sont celles appelées dans les diagrammes de séquence S1 à S6. Le pont MT5 apparaît comme l'interface `Mt5Gateway` et ses implémentations (réalisation : pointillés et triangle vide). Les méthodes `deposer`, `demanderRetrait`, `confirmer`, `valider`, `crediter` et `debiter` ne servent que dans le produit complet (S6).
+
 ```mermaid
 classDiagram
   direction LR
@@ -13,7 +15,10 @@ classDiagram
     -String statut
     -String statutKyc
     -Date createdAt
+    +creerDepuisJeton(jeton)$ User
     +ouvrirCompte(type) TradingAccount
+    +suspendre(motif) void
+    +leverSuspension() void
     +supprimer() void
   }
   class TradingAccount {
@@ -24,9 +29,16 @@ classDiagram
     -decimal soldeInitial
     -String role
     -boolean piloteParBot
+    -boolean suspendu
     +passerOrdre(ordre) Deal
+    +modifierPosition(ticket, sl, tp) void
+    +cloturerPosition(ticket, volume) Deal
     +reinitialiser() void
+    +suspendre(motif) void
+    +leverSuspension() void
     +getStats(periode) AccountStats
+    +deposer(montant, moyen) Transaction
+    +demanderRetrait(montant, moyen) Transaction
   }
   class Deal {
     -long ticket
@@ -66,6 +78,7 @@ classDiagram
     -int nbCopieurs
     -boolean visible
     +publier() void
+    +retirer() void
   }
   class CopySubscription {
     -String mode
@@ -74,6 +87,7 @@ classDiagram
     -StatutAutomatisation statut
     +activer() void
     +arreter(cloturer) void
+    +arreterParSysteme(motif) void
     +repliquer(deal) CopyExecution
   }
   class CopyExecution {
@@ -96,7 +110,9 @@ classDiagram
     -int redemarrages
     +demarrer() void
     +arreter() void
+    +arreterParSysteme(motif) void
     +calculerSignal(prix) Signal
+    +journaliser(signal, ordre, resultat) BotLog
   }
   class BotLog {
     -DateTime ts
@@ -110,6 +126,36 @@ classDiagram
     -String canal
     -boolean lu
     +envoyer() void
+  }
+  class AuditLog {
+    -String action
+    -String cible
+    -JSON avant
+    -JSON apres
+    -String ip
+    -DateTime ts
+    +tracer(acteur, action, cible, motif)$ AuditLog
+  }
+  class Mt5Gateway {
+    <<interface>>
+    +creerCompte(groupe, soldeInitial) IdentifiantsMt5
+    +lireCompte(login) EtatCompte
+    +envoyerOrdre(login, ordre, cleIdempotence) ResultatOrdre
+    +modifierPosition(login, ticket, sl, tp) ResultatOrdre
+    +cloturerPosition(login, ticket, volume) ResultatOrdre
+    +desactiverTrading(login) void
+    +reactiverTrading(login) void
+    +crediter(login, montant) void
+    +debiter(login, montant) void
+  }
+  class MetaApiGateway {
+    -String jetonMetaApi
+  }
+  class ManagerApiGateway {
+    -String serveurManager
+  }
+  class FauxMt5Gateway {
+    -Map comptes
   }
   class KycVerification {
     <<complet>>
@@ -131,6 +177,7 @@ classDiagram
     -Date signeLe
     -String preuveSignature
     -Date revoqueLe
+    +estValide() boolean
     +revoquer() void
   }
   class Transaction {
@@ -140,6 +187,8 @@ classDiagram
     -String devise
     -String statut
     -String refPrestataire
+    +confirmer(webhook) void
+    +valider(responsable) void
   }
   class PaymentMethod {
     <<complet>>
@@ -148,6 +197,7 @@ classDiagram
     -String derniers4
     -String jetonPrestataire
     -boolean verifie
+    +verifier(titulaire) boolean
   }
   class RiskLimit {
     <<complet>>
@@ -200,6 +250,12 @@ classDiagram
   CopySubscription "1" .. "0..1" CopyMandate
   CopySubscription "1" .. "0..*" Commission
   TradingAccount "1" .. "0..1" RiskLimit
+
+  Mt5Gateway <|.. MetaApiGateway
+  Mt5Gateway <|.. ManagerApiGateway
+  Mt5Gateway <|.. FauxMt5Gateway
+  TradingAccount ..> Mt5Gateway : utilise
+  User "1" --> "0..*" AuditLog : acteur
 
   CopySubscription ..> StatutAutomatisation
   BotInstance ..> StatutAutomatisation
