@@ -1,0 +1,1424 @@
+openapi: 3.1.0
+info:
+  title: Plateforme de trading — API V1 démo
+  version: 1.0.0
+  summary: API publique exposée par la passerelle (trading-gateway) à l'application web.
+  description: |
+    Spécification de l'API REST de la V1 démo, établie d'après la section « API REST et
+    WebSocket » du cahier des charges de développement. Les identifiants entre crochets
+    renvoient aux exigences de ce cahier (ex. [TRD-01]).
+
+    ## Règles communes
+    - **Préfixe** : toutes les routes sont servies par la passerelle sous `/api/v1`.
+    - **Authentification** : jeton Keycloak en `Authorization: Bearer`, obtenu par le front
+      avec OIDC Authorization Code + PKCE [DEV-AUTH-01]. Inscription, connexion, TOTP,
+      blocage après 5 échecs et réinitialisation du mot de passe sont gérés par les pages
+      Keycloak, pas par cette API [AUTH-01 à AUTH-05].
+    - **Rôles** : `trader`, `provider`, `admin`, vérifiés par la passerelle sur chaque
+      route [DEV-AUTH-02] ; chaque service revérifie le rôle et la propriété du compte.
+    - **Pont MT5** : jamais exposé ; seuls les services internes l'appellent.
+    - **Montants et prix** : chaînes décimales (`"10000.00"`) pour éviter les erreurs
+      d'arrondi.
+    - **Dates** : ISO 8601 en UTC.
+    - **Pagination** : par curseur, `?cursor=&limit=` (100 au maximum) ; la réponse
+      renvoie `nextCursor`, `null` sur la dernière page.
+    - **Erreurs** : RFC 9457 (`application/problem+json`) avec `type`, `title`, `status`,
+      `detail` et un `code` métier (ex. `INSUFFICIENT_MARGIN`, `MARKET_CLOSED`,
+      `MT5_UNAVAILABLE`).
+    - **Idempotence** : `POST /accounts/{id}/orders` exige l'en-tête `Idempotency-Key` ;
+      un double clic ne crée pas deux positions [DEV-TRD-02].
+
+    ## WebSocket
+    `wss://<domaine>/ws/v1`, authentifié par le même jeton. OpenAPI ne décrit pas les
+    WebSocket : les canaux sont listés ici.
+
+    | Canal | Contenu | Exigence |
+    |---|---|---|
+    | `prices:{symbole}` | bid, ask, horodatage | PRX-03, PRX-06 |
+    | `account:{id}` | solde, équité, marge, P&L, positions modifiées | TRD-03, ANA-02 |
+    | `copy:{subscriptionId}` | réplications et refus | CPY-03, DEV-CPY-01 |
+    | `bot:{instanceId}` | statut et journal | BOT-04 |
+    | `notifications` | alertes de l'utilisateur | NOT-01 |
+
+    Le client s'abonne avec `{"op":"subscribe","channels":["prices:XAUUSD","account:<id>"]}`
+    et se désabonne avec `"op":"unsubscribe"` ; il ne s'abonne qu'aux symboles affichés.
+
+    ## Routes ajoutées au tableau du cahier
+    Signalées par `x-a-valider: true` : `DELETE /me` [DEV-AUTH-03], la liste et
+    l'annulation des ordres en attente [TRD-01], et le détail des routes `/admin/*`
+    [BO-01 à BO-03, DEV-BO-01]. Le cahier ne les liste pas explicitement.
+  license:
+    name: Projet d'étude B3 — Sup de Vinci Nantes
+    identifier: LicenseRef-Educational
+
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Développement (docker compose local, faux MT5 ou MetaApi)
+  - url: https://recette.example/api/v1
+    description: Recette (domaine à fixer par l'équipe serveur)
+  - url: https://demo.example/api/v1
+    description: Démo (domaine à fixer par l'équipe serveur)
+
+security:
+  - keycloak: [openid]
+
+tags:
+  - name: Utilisateur
+  - name: Comptes
+  - name: Trading
+  - name: Analyse
+  - name: Prix
+  - name: Copy trading
+  - name: Bots
+  - name: Notifications
+  - name: Back-office
+    description: Rôle `admin`, accès réseau restreint par l'équipe serveur.
+  - name: Exploitation
+    description: Santé et métriques de chaque service, non exposées sur Internet.
+
+paths:
+  # ─────────────── Utilisateur ───────────────
+  /me:
+    get:
+      tags: [Utilisateur]
+      operationId: getMe
+      summary: Profil de l'utilisateur connecté
+      responses:
+        '200':
+          description: Profil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      tags: [Utilisateur]
+      operationId: deleteMe
+      summary: Supprimer son compte et ses comptes démo (RGPD)
+      description: '[DEV-AUTH-03] Supprime aussi le compte Keycloak et les comptes démo MT5.'
+      x-a-valider: true
+      responses:
+        '204': { description: Compte supprimé }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  # ─────────────── Comptes ───────────────
+  /accounts:
+    get:
+      tags: [Comptes]
+      operationId: listAccounts
+      summary: Lister ses comptes démo
+      description: '[ANA-01] Page d''accueil : tous les comptes démo du trader.'
+      responses:
+        '200':
+          description: Comptes de l'utilisateur (5 au maximum)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TradingAccount' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Comptes]
+      operationId: createAccount
+      summary: Créer un compte démo MT5
+      description: |
+        [CPT-01] Crée le compte sur MT5 via le pont, solde initial 10 000 €, 5 comptes au
+        maximum. [DEV-CPT-01] Les mots de passe MT5 ne sont renvoyés qu'ici, une seule fois ;
+        seul le login est stocké.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TradingAccountCreate' }
+      responses:
+        '201':
+          description: Compte créé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TradingAccountCreated' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '502': { $ref: '#/components/responses/Mt5Unavailable' }
+
+  /accounts/{id}/reset:
+    parameters: [{ $ref: '#/components/parameters/AccountId' }]
+    post:
+      tags: [Comptes]
+      operationId: resetAccount
+      summary: Réinitialiser le solde
+      description: '[CPT-01] Clôture les positions, remet le solde initial et archive l''historique.'
+      responses:
+        '200':
+          description: Compte réinitialisé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TradingAccount' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '502': { $ref: '#/components/responses/Mt5Unavailable' }
+
+  /accounts/{id}/deals:
+    parameters: [{ $ref: '#/components/parameters/AccountId' }]
+    get:
+      tags: [Comptes]
+      operationId: listDeals
+      summary: Historique des opérations, ou export CSV
+      description: '[CPT-03] Historique paginé ; `format=csv` renvoie toute la période en CSV.'
+      parameters:
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+        - name: format
+          in: query
+          schema: { type: string, enum: [json, csv], default: json }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: Opérations clôturées
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - type: object
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Deal' }
+            text/csv:
+              schema: { type: string }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ─────────────── Trading ───────────────
+  /accounts/{id}/orders:
+    parameters: [{ $ref: '#/components/parameters/AccountId' }]
+    post:
+      tags: [Trading]
+      operationId: placeOrder
+      summary: Passer un ordre
+      description: |
+        [TRD-01] Ordre au marché, limite ou stop, avec SL et TP attachés. [DEV-TRD-01] Toute
+        exécution passe par le pont MT5. Cible : moins d'1 s du clic à la confirmation (p95).
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OrderCreate' }
+            examples:
+              marche:
+                summary: Achat au marché de 0,10 lot d'or
+                value: { symbol: XAUUSD, side: buy, type: market, volume: '0.10', sl: '2630.00', tp: '2690.00' }
+              limite:
+                summary: Vente limite
+                value: { symbol: XAUUSD, side: sell, type: limit, volume: '0.05', price: '2675.00' }
+      responses:
+        '201':
+          description: Ordre accepté par MT5
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/OrderRejected' }
+        '502': { $ref: '#/components/responses/Mt5Unavailable' }
+    get:
+      tags: [Trading]
+      operationId: listPendingOrders
+      summary: Lister les ordres en attente (limite et stop)
+      x-a-valider: true
+      responses:
+        '200':
+          description: Ordres en attente
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Order' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /accounts/{id}/orders/{ticket}:
+    parameters:
+      - { $ref: '#/components/parameters/AccountId' }
+      - { $ref: '#/components/parameters/Ticket' }
+    delete:
+      tags: [Trading]
+      operationId: cancelPendingOrder
+      summary: Annuler un ordre en attente
+      x-a-valider: true
+      responses:
+        '204': { description: Ordre annulé }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '502': { $ref: '#/components/responses/Mt5Unavailable' }
+
+  /accounts/{id}/positions:
+    parameters: [{ $ref: '#/components/parameters/AccountId' }]
+    get:
+      tags: [Trading]
+      operationId: listPositions
+      summary: Positions ouvertes
+      description: '[ANA-02] Les mises à jour en temps réel passent par le canal `account:{id}`.'
+      responses:
+        '200':
+          description: Positions ouvertes avec P&L latent
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Position' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /accounts/{id}/positions/{ticket}:
+    parameters:
+      - { $ref: '#/components/parameters/AccountId' }
+      - { $ref: '#/components/parameters/Ticket' }
+    patch:
+      tags: [Trading]
+      operationId: modifyPosition
+      summary: Modifier le SL et le TP
+      description: '[TRD-02]'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                sl: { $ref: '#/components/schemas/NullableDecimal' }
+                tp: { $ref: '#/components/schemas/NullableDecimal' }
+      responses:
+        '200':
+          description: Position modifiée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Position' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/OrderRejected' }
+        '502': { $ref: '#/components/responses/Mt5Unavailable' }
+    delete:
+      tags: [Trading]
+      operationId: closePosition
+      summary: Clôturer la position, totalement ou partiellement
+      description: '[TRD-02] Sans `volume`, la position est clôturée en entier.'
+      parameters:
+        - name: volume
+          in: query
+          description: Volume à clôturer, en lots
+          schema: { $ref: '#/components/schemas/Decimal' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '200':
+          description: Opération de clôture
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Deal' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/OrderRejected' }
+        '502': { $ref: '#/components/responses/Mt5Unavailable' }
+
+  # ─────────────── Analyse ───────────────
+  /accounts/{id}/stats:
+    parameters: [{ $ref: '#/components/parameters/AccountId' }]
+    get:
+      tags: [Analyse]
+      operationId: getAccountStats
+      summary: Statistiques de performance
+      description: |
+        [ANA-03] Rendement, taux de réussite, gains et pertes moyens, profit factor, drawdown
+        max, répartition par symbole. [ANA-05] Mêmes calculs pour les profils fournisseurs et
+        les bots.
+      parameters:
+        - name: period
+          in: query
+          schema: { type: string, enum: [day, week, month, all], default: all }
+      responses:
+        '200':
+          description: Statistiques
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountStats' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /accounts/{id}/equity:
+    parameters: [{ $ref: '#/components/parameters/AccountId' }]
+    get:
+      tags: [Analyse]
+      operationId: getEquityCurve
+      summary: Courbe d'équité
+      description: '[ANA-03] À partir des instantanés pris chaque minute [DEV-ANA-01].'
+      parameters:
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+        - name: step
+          in: query
+          description: Pas entre deux points
+          schema: { type: string, enum: [1m, 1h, 1d], default: 1h }
+      responses:
+        '200':
+          description: Points de la courbe
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AccountSnapshot' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ─────────────── Prix ───────────────
+  /symbols:
+    get:
+      tags: [Prix]
+      operationId: listSymbols
+      summary: Symboles négociables
+      description: '[PRX-06] XAUUSD pour tous les comptes démo. [PRX-08] Indique si le marché est ouvert.'
+      responses:
+        '200':
+          description: Symboles
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Symbol' }
+
+  /symbols/{s}/bars:
+    parameters:
+      - name: s
+        in: path
+        required: true
+        schema: { type: string, examples: [XAUUSD] }
+    get:
+      tags: [Prix]
+      operationId: getBars
+      summary: Bougies
+      description: '[TRD-06] Unités M1 à MN. [PRX-04] Agrégats continus TimescaleDB.'
+      parameters:
+        - name: tf
+          in: query
+          required: true
+          schema: { type: string, enum: [M1, M5, M15, M30, H1, H4, D1, W1, MN] }
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+      responses:
+        '200':
+          description: Bougies par date croissante
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PriceBar' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ─────────────── Copy trading ───────────────
+  /providers:
+    get:
+      tags: [Copy trading]
+      operationId: listProviders
+      summary: Catalogue des fournisseurs de stratégie
+      description: '[CPY-01] Profil public : performance, drawdown max, ancienneté, nombre de copieurs.'
+      parameters:
+        - name: sort
+          in: query
+          schema: { type: string, enum: [return, maxDrawdown, copiers, activeSince], default: return }
+        - name: maxDrawdown
+          in: query
+          description: Filtre — drawdown max inférieur à cette valeur (%)
+          schema: { $ref: '#/components/schemas/Decimal' }
+        - name: bot
+          in: query
+          description: Filtre — comptes pilotés par un bot ou non [BOT-05]
+          schema: { type: boolean }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: Fournisseurs visibles
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - type: object
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/ProviderProfile' }
+
+  /accounts/{id}/provider:
+    parameters: [{ $ref: '#/components/parameters/AccountId' }]
+    post:
+      tags: [Copy trading]
+      operationId: activateProvider
+      summary: Activer le rôle fournisseur sur ce compte
+      description: '[CPY-01]'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [description]
+              properties:
+                description: { type: string, maxLength: 1000 }
+                visible: { type: boolean, default: true }
+      responses:
+        '201':
+          description: Profil fournisseur publié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProviderProfile' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Copy trading]
+      operationId: deactivateProvider
+      summary: Retirer le rôle fournisseur
+      description: Les copies de ce compte passent à « Arrêtée par le système » et les copieurs sont notifiés.
+      responses:
+        '204': { description: Rôle retiré }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /copy-subscriptions:
+    get:
+      tags: [Copy trading]
+      operationId: listCopySubscriptions
+      summary: Lister ses copies
+      responses:
+        '200':
+          description: Copies de l'utilisateur
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CopySubscription' }
+    post:
+      tags: [Copy trading]
+      operationId: createCopySubscription
+      summary: Créer une copie
+      description: |
+        [CPY-02] Compte source, mode (proportionnel au capital ou lot fixe) et perte maximale
+        qui coupe la copie. [CPY-03] Réplication en moins d'1 s.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CopySubscriptionCreate' }
+      responses:
+        '201':
+          description: Copie active
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CopySubscription' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /copy-subscriptions/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      tags: [Copy trading]
+      operationId: updateCopySubscription
+      summary: Modifier la copie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CopySubscriptionUpdate' }
+      responses:
+        '200':
+          description: Copie modifiée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CopySubscription' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Copy trading]
+      operationId: stopCopySubscription
+      summary: Arrêter la copie
+      description: '[CPY-05] Avec ou sans clôture des positions copiées.'
+      parameters:
+        - name: closePositions
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        '204': { description: Copie arrêtée }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ─────────────── Bots ───────────────
+  /bots:
+    get:
+      tags: [Bots]
+      operationId: listBots
+      summary: Catalogue des bots
+      description: '[BOT-01] Au moins 2 bots, ex. croisement de moyennes mobiles, cassure de range.'
+      responses:
+        '200':
+          description: Bots disponibles
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Bot' }
+
+  /bot-instances:
+    get:
+      tags: [Bots]
+      operationId: listBotInstances
+      summary: Lister ses bots
+      parameters:
+        - name: accountId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Bots configurés
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BotInstance' }
+    post:
+      tags: [Bots]
+      operationId: createBotInstance
+      summary: Activer un bot sur un compte
+      description: '[BOT-02] Le bot est créé au statut « Configurée » ; `start` le passe en « Active ».'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BotInstanceCreate' }
+      responses:
+        '201':
+          description: Bot configuré
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BotInstance' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /bot-instances/{id}/start:
+    parameters: [{ $ref: '#/components/parameters/BotInstanceId' }]
+    post:
+      tags: [Bots]
+      operationId: startBot
+      summary: Démarrer le bot
+      description: '[BOT-04]'
+      responses:
+        '200':
+          description: Bot actif
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BotInstance' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /bot-instances/{id}/stop:
+    parameters: [{ $ref: '#/components/parameters/BotInstanceId' }]
+    post:
+      tags: [Bots]
+      operationId: stopBot
+      summary: Arrêter le bot
+      description: '[BOT-04] Avec ou sans clôture des positions ouvertes par le bot.'
+      parameters:
+        - name: closePositions
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Bot arrêté
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BotInstance' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /bot-instances/{id}/logs:
+    parameters: [{ $ref: '#/components/parameters/BotInstanceId' }]
+    get:
+      tags: [Bots]
+      operationId: getBotLogs
+      summary: Journal du bot
+      description: '[BOT-04] Décisions : signal, ordre envoyé, résultat.'
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: Entrées du journal, plus récentes d'abord
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - type: object
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/BotLog' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ─────────────── Notifications ───────────────
+  /notifications:
+    get:
+      tags: [Notifications]
+      operationId: listNotifications
+      summary: Lister ses notifications
+      description: '[NOT-01]'
+      parameters:
+        - name: unread
+          in: query
+          schema: { type: boolean }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - type: object
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Notification' }
+    patch:
+      tags: [Notifications]
+      operationId: markNotificationsRead
+      summary: Marquer des notifications comme lues
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '`ids` pour certaines notifications, ou `all: true` pour toutes.'
+              properties:
+                ids:
+                  type: array
+                  items: { type: string, format: uuid }
+                all: { type: boolean }
+      responses:
+        '204': { description: Notifications marquées comme lues }
+
+  # ─────────────── Back-office ───────────────
+  /admin/dashboard:
+    get:
+      tags: [Back-office]
+      operationId: adminDashboard
+      summary: Tableau de bord
+      description: '[BO-03] Connectés, ordres par minute, exposition par symbole, bots et copies actifs.'
+      x-a-valider: true
+      x-role: admin
+      responses:
+        '200':
+          description: Indicateurs
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminDashboard' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/users:
+    get:
+      tags: [Back-office]
+      operationId: adminListUsers
+      summary: Rechercher des utilisateurs
+      x-a-valider: true
+      x-role: admin
+      parameters:
+        - name: q
+          in: query
+          description: Recherche sur l'e-mail
+          schema: { type: string }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: Utilisateurs
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - type: object
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/User' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/users/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Back-office]
+      operationId: adminGetUser
+      summary: Fiche utilisateur
+      description: '[BO-01] Comptes, opérations récentes et journal d''audit.'
+      x-a-valider: true
+      x-role: admin
+      responses:
+        '200':
+          description: Fiche
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUserDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /admin/suspensions:
+    post:
+      tags: [Back-office]
+      operationId: adminSuspend
+      summary: Suspendre un utilisateur, une copie ou un bot
+      description: '[DEV-BO-01] L''action est tracée dans `audit_log`. La copie ou le bot passe à « Arrêtée par le système ».'
+      x-a-valider: true
+      x-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targetType, targetId, reason]
+              properties:
+                targetType: { type: string, enum: [user, copy_subscription, bot_instance] }
+                targetId: { type: string, format: uuid }
+                reason: { type: string, minLength: 5, maxLength: 500 }
+      responses:
+        '204': { description: Suspension appliquée }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /admin/symbols/{s}:
+    parameters:
+      - name: s
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [Back-office]
+      operationId: adminUpdateSymbol
+      summary: Modifier spread, levier ou horaires d'un symbole
+      description: '[BO-02] Appliqué via les groupes MT5 ; plafonds ESMA : 30:1 forex majeur, 20:1 or.'
+      x-a-valider: true
+      x-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                spread: { $ref: '#/components/schemas/Decimal' }
+                leverage: { type: integer, minimum: 1, maximum: 30 }
+                tradingHours:
+                  type: string
+                  description: Horaires de cotation, au format des sessions MT5
+      responses:
+        '200':
+          description: Symbole modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Symbol' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '502': { $ref: '#/components/responses/Mt5Unavailable' }
+
+  /admin/audit-log:
+    get:
+      tags: [Back-office]
+      operationId: adminAuditLog
+      summary: Journal d'audit (30 jours en démo)
+      x-a-valider: true
+      x-role: admin
+      parameters:
+        - name: actorId
+          in: query
+          schema: { type: string, format: uuid }
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: Entrées d'audit
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - type: object
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/AuditLogEntry' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  # ─────────────── Exploitation ───────────────
+  /health:
+    get:
+      tags: [Exploitation]
+      operationId: health
+      summary: Santé du service
+      description: Exposé par chaque service sur son port interne, hors `/api/v1`, pour le reverse proxy et la supervision.
+      security: []
+      servers:
+        - url: http://{service}:{port}
+          variables:
+            service: { default: trading-gateway }
+            port: { default: '3000' }
+      responses:
+        '200':
+          description: Service opérationnel
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '503':
+          description: Service ou dépendance indisponible
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+
+  /metrics:
+    get:
+      tags: [Exploitation]
+      operationId: metrics
+      summary: Métriques Prometheus
+      description: |
+        Format texte Prometheus. Métriques des exigences non fonctionnelles :
+        `order_latency_seconds`, `price_push_lag_seconds` et la latence de réplication du copy
+        trading.
+      security: []
+      servers:
+        - url: http://{service}:{port}
+          variables:
+            service: { default: trading-gateway }
+            port: { default: '3000' }
+      responses:
+        '200':
+          description: Métriques
+          content:
+            text/plain:
+              schema: { type: string }
+
+components:
+  securitySchemes:
+    keycloak:
+      type: openIdConnect
+      openIdConnectUrl: https://auth.example/realms/trading/.well-known/openid-configuration
+      description: Keycloak, OIDC Authorization Code + PKCE, TOTP obligatoire.
+
+  parameters:
+    AccountId:
+      name: id
+      in: path
+      required: true
+      description: Identifiant du compte de trading (table `trading_accounts`)
+      schema: { type: string, format: uuid }
+    BotInstanceId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Ticket:
+      name: ticket
+      in: path
+      required: true
+      description: Ticket MT5
+      schema: { type: integer, format: int64 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: UUID généré par le client ; un même ordre envoyé deux fois n'est exécuté qu'une fois.
+      schema: { type: string, format: uuid }
+    Cursor:
+      name: cursor
+      in: query
+      schema: { type: string }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+    From:
+      name: from
+      in: query
+      schema: { type: string, format: date-time }
+    To:
+      name: to
+      in: query
+      schema: { type: string, format: date-time }
+
+  responses:
+    BadRequest:
+      description: Requête invalide
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: Jeton absent, expiré ou invalide
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Rôle insuffisant ou compte d'un autre utilisateur
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Ressource introuvable
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Conflit (ex. `ACCOUNT_LIMIT_REACHED`, `ALREADY_PROVIDER`, `ALREADY_COPYING`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unprocessable:
+      description: Règle métier non respectée (ex. `SELF_COPY`, `DAILY_LOSS_REACHED`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    OrderRejected:
+      description: Ordre refusé (ex. `INSUFFICIENT_MARGIN`, `MARKET_CLOSED`, `INVALID_VOLUME`, `INVALID_STOPS`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Mt5Unavailable:
+      description: Serveur MT5 injoignable (`MT5_UNAVAILABLE`) ; rien n'a été exécuté
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Decimal:
+      type: string
+      pattern: '^-?\d+(\.\d+)?$'
+      description: Nombre décimal sous forme de chaîne
+      examples: ['2650.42']
+    NullableDecimal:
+      description: Nombre décimal, ou null pour retirer la valeur
+      oneOf:
+        - $ref: '#/components/schemas/Decimal'
+        - type: 'null'
+
+    Problem:
+      type: object
+      description: Erreur RFC 9457
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string, examples: ['Marge insuffisante'] }
+        status: { type: integer, examples: [422] }
+        detail: { type: string }
+        code:
+          type: string
+          description: Code métier
+          examples: [INSUFFICIENT_MARGIN, MARKET_CLOSED, MT5_UNAVAILABLE]
+
+    Page:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: {} }
+        nextCursor: { type: [string, 'null'] }
+
+    User:
+      type: object
+      required: [id, email, roles, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        roles:
+          type: array
+          items: { type: string, enum: [trader, provider, admin] }
+        status: { type: string, enum: [active, suspended] }
+        createdAt: { type: string, format: date-time }
+
+    TradingAccount:
+      type: object
+      description: Compte de trading (table `trading_accounts`) avec son état MT5 en direct
+      required: [id, mt5Login, type, group, currency, initialBalance, role, botDriven, balance, equity, margin, freeMargin]
+      properties:
+        id: { type: string, format: uuid }
+        mt5Login: { type: integer, format: int64 }
+        type: { type: string, enum: [demo], description: '`real` en produit complet' }
+        group: { type: string, description: 'Groupe MT5 qui fixe le levier [CPT-02]' }
+        currency: { type: string, enum: [EUR] }
+        initialBalance: { $ref: '#/components/schemas/Decimal' }
+        leverage: { type: integer, examples: [30] }
+        role: { type: string, enum: [trader, provider] }
+        botDriven: { type: boolean, description: 'Piloté par un bot [BOT-05]' }
+        balance: { $ref: '#/components/schemas/Decimal' }
+        equity: { $ref: '#/components/schemas/Decimal' }
+        margin: { $ref: '#/components/schemas/Decimal' }
+        freeMargin: { $ref: '#/components/schemas/Decimal' }
+        marginLevel: { $ref: '#/components/schemas/NullableDecimal' }
+        openProfit: { $ref: '#/components/schemas/Decimal' }
+        realizedProfit: { $ref: '#/components/schemas/Decimal' }
+
+    TradingAccountCreate:
+      type: object
+      properties:
+        name: { type: string, maxLength: 40, description: Libellé affiché }
+
+    TradingAccountCreated:
+      allOf:
+        - $ref: '#/components/schemas/TradingAccount'
+        - type: object
+          required: [mt5Credentials]
+          properties:
+            mt5Credentials:
+              type: object
+              description: '[DEV-CPT-01] Affichés une seule fois, jamais stockés.'
+              required: [server, login, password, investorPassword]
+              properties:
+                server: { type: string }
+                login: { type: integer, format: int64 }
+                password: { type: string }
+                investorPassword: { type: string }
+
+    Side:
+      type: string
+      enum: [buy, sell]
+
+    OrderCreate:
+      type: object
+      required: [symbol, side, type, volume]
+      properties:
+        symbol: { type: string }
+        side: { $ref: '#/components/schemas/Side' }
+        type: { type: string, enum: [market, limit, stop] }
+        volume:
+          allOf: [{ $ref: '#/components/schemas/Decimal' }]
+          description: Volume en lots
+        price:
+          allOf: [{ $ref: '#/components/schemas/Decimal' }]
+          description: Obligatoire pour limit et stop, absent pour market
+        sl: { $ref: '#/components/schemas/Decimal' }
+        tp: { $ref: '#/components/schemas/Decimal' }
+      if:
+        properties:
+          type: { const: market }
+      then:
+        not: { required: [price] }
+      else:
+        required: [price]
+
+    Order:
+      type: object
+      required: [ticket, symbol, side, type, volume, status, createdAt]
+      properties:
+        ticket: { type: integer, format: int64, description: Ticket MT5 de l'ordre }
+        positionTicket: { type: integer, format: int64, description: 'Position ouverte, une fois exécuté' }
+        symbol: { type: string }
+        side: { $ref: '#/components/schemas/Side' }
+        type: { type: string, enum: [market, limit, stop] }
+        volume: { $ref: '#/components/schemas/Decimal' }
+        price: { $ref: '#/components/schemas/Decimal' }
+        sl: { $ref: '#/components/schemas/Decimal' }
+        tp: { $ref: '#/components/schemas/Decimal' }
+        status: { type: string, enum: [pending, filled, cancelled, rejected] }
+        filledPrice: { $ref: '#/components/schemas/Decimal' }
+        createdAt: { type: string, format: date-time }
+
+    Position:
+      type: object
+      required: [ticket, symbol, side, volume, openPrice, currentPrice, profit, origin, openedAt]
+      properties:
+        ticket: { type: integer, format: int64 }
+        symbol: { type: string }
+        side: { $ref: '#/components/schemas/Side' }
+        volume: { $ref: '#/components/schemas/Decimal' }
+        openPrice: { $ref: '#/components/schemas/Decimal' }
+        currentPrice: { $ref: '#/components/schemas/Decimal' }
+        sl: { $ref: '#/components/schemas/Decimal' }
+        tp: { $ref: '#/components/schemas/Decimal' }
+        margin: { $ref: '#/components/schemas/Decimal' }
+        swap: { $ref: '#/components/schemas/Decimal' }
+        profit:
+          allOf: [{ $ref: '#/components/schemas/Decimal' }]
+          description: P&L latent
+        origin: { type: string, enum: [manual, copy, bot] }
+        openedAt: { type: string, format: date-time }
+
+    Deal:
+      type: object
+      description: Opération clôturée (table `deals`)
+      required: [ticket, symbol, side, volume, openPrice, closePrice, profit, origin, openedAt, closedAt]
+      properties:
+        ticket: { type: integer, format: int64 }
+        symbol: { type: string }
+        side: { $ref: '#/components/schemas/Side' }
+        volume: { $ref: '#/components/schemas/Decimal' }
+        openPrice: { $ref: '#/components/schemas/Decimal' }
+        closePrice: { $ref: '#/components/schemas/Decimal' }
+        profit: { $ref: '#/components/schemas/Decimal' }
+        commission: { $ref: '#/components/schemas/Decimal' }
+        swap: { $ref: '#/components/schemas/Decimal' }
+        origin: { type: string, enum: [manual, copy, bot] }
+        openedAt: { type: string, format: date-time }
+        closedAt: { type: string, format: date-time }
+
+    AccountStats:
+      type: object
+      description: Statistiques (table `account_stats`) [ANA-03]
+      required: [period, return, winRate, profitFactor, maxDrawdown, trades]
+      properties:
+        period: { type: string, enum: [day, week, month, all] }
+        return:
+          allOf: [{ $ref: '#/components/schemas/Decimal' }]
+          description: Rendement en %
+        winRate:
+          allOf: [{ $ref: '#/components/schemas/Decimal' }]
+          description: Taux de réussite en %
+        averageWin: { $ref: '#/components/schemas/Decimal' }
+        averageLoss: { $ref: '#/components/schemas/Decimal' }
+        profitFactor:
+          description: Somme des gains / somme des pertes ; null sans perte
+          oneOf:
+            - $ref: '#/components/schemas/Decimal'
+            - type: 'null'
+        maxDrawdown:
+          allOf: [{ $ref: '#/components/schemas/Decimal' }]
+          description: Drawdown max en %
+        trades: { type: integer }
+        bySymbol:
+          type: array
+          items:
+            type: object
+            properties:
+              symbol: { type: string }
+              trades: { type: integer }
+              profit: { $ref: '#/components/schemas/Decimal' }
+
+    AccountSnapshot:
+      type: object
+      description: Instantané pris chaque minute (table `account_snapshots`) [DEV-ANA-01]
+      required: [ts, balance, equity]
+      properties:
+        ts: { type: string, format: date-time }
+        balance: { $ref: '#/components/schemas/Decimal' }
+        equity: { $ref: '#/components/schemas/Decimal' }
+        margin: { $ref: '#/components/schemas/Decimal' }
+        freeMargin: { $ref: '#/components/schemas/Decimal' }
+
+    Symbol:
+      type: object
+      required: [code, description, digits, leverage, marketOpen]
+      properties:
+        code: { type: string, examples: [XAUUSD] }
+        description: { type: string, examples: ['Or contre dollar US'] }
+        digits: { type: integer, description: Décimales du prix }
+        contractSize: { $ref: '#/components/schemas/Decimal' }
+        minVolume: { $ref: '#/components/schemas/Decimal' }
+        maxVolume: { $ref: '#/components/schemas/Decimal' }
+        volumeStep: { $ref: '#/components/schemas/Decimal' }
+        spread: { $ref: '#/components/schemas/Decimal' }
+        leverage: { type: integer, description: '20 pour l''or' }
+        marketOpen: { type: boolean, description: '[PRX-08] false : bandeau « marché fermé »' }
+
+    PriceBar:
+      type: object
+      description: Bougie (table `price_bars`)
+      required: [ts, open, high, low, close]
+      properties:
+        ts: { type: string, format: date-time }
+        open: { $ref: '#/components/schemas/Decimal' }
+        high: { $ref: '#/components/schemas/Decimal' }
+        low: { $ref: '#/components/schemas/Decimal' }
+        close: { $ref: '#/components/schemas/Decimal' }
+        volume: { $ref: '#/components/schemas/Decimal' }
+
+    ProviderProfile:
+      type: object
+      description: Profil public (table `provider_profiles`) [CPY-01]
+      required: [accountId, displayName, activeSince, copiers, visible]
+      properties:
+        accountId: { type: string, format: uuid }
+        displayName: { type: string }
+        description: { type: string }
+        activeSince: { type: string, format: date }
+        copiers: { type: integer }
+        visible: { type: boolean }
+        botDriven: { type: boolean, description: 'Badge « bot » [BOT-05]' }
+        stats: { $ref: '#/components/schemas/AccountStats' }
+
+    CopyStatus:
+      type: string
+      description: États du diagramme d'états-transitions (V1 démo)
+      enum: [configured, active, stopped_by_system, stopped]
+
+    CopySubscriptionCreate:
+      type: object
+      required: [sourceAccountId, copierAccountId, mode, value, maxLoss]
+      properties:
+        sourceAccountId: { type: string, format: uuid, description: Compte du fournisseur }
+        copierAccountId: { type: string, format: uuid, description: Compte du copieur }
+        mode: { type: string, enum: [proportional, fixed_lot] }
+        value:
+          allOf: [{ $ref: '#/components/schemas/Decimal' }]
+          description: Coefficient en mode proportional, lot en mode fixed_lot
+        maxLoss:
+          allOf: [{ $ref: '#/components/schemas/Decimal' }]
+          description: Perte maximale qui coupe la copie [CPY-02]
+
+    CopySubscriptionUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        mode: { type: string, enum: [proportional, fixed_lot] }
+        value: { $ref: '#/components/schemas/Decimal' }
+        maxLoss: { $ref: '#/components/schemas/Decimal' }
+
+    CopySubscription:
+      type: object
+      description: Copie (table `copy_subscriptions`)
+      required: [id, sourceAccountId, copierAccountId, mode, value, maxLoss, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        sourceAccountId: { type: string, format: uuid }
+        copierAccountId: { type: string, format: uuid }
+        mode: { type: string, enum: [proportional, fixed_lot] }
+        value: { $ref: '#/components/schemas/Decimal' }
+        maxLoss: { $ref: '#/components/schemas/Decimal' }
+        status: { $ref: '#/components/schemas/CopyStatus' }
+        simulatedCommission:
+          allOf: [{ $ref: '#/components/schemas/Decimal' }]
+          description: '[CPY-06] Calculée et affichée, jamais versée'
+        createdAt: { type: string, format: date-time }
+
+    Bot:
+      type: object
+      description: Bot du catalogue (table `bots`)
+      required: [id, name, description, version, parametersSchema]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, examples: ['Croisement de moyennes mobiles'] }
+        description: { type: string }
+        version: { type: string }
+        parametersSchema:
+          type: object
+          description: JSON Schema des paramètres attendus, qui sert à générer le formulaire
+
+    BotInstanceCreate:
+      type: object
+      required: [botId, accountId, parameters, maxDailyLoss]
+      properties:
+        botId: { type: string, format: uuid }
+        accountId: { type: string, format: uuid }
+        parameters:
+          type: object
+          description: '[BOT-02] Symbole, lot, SL/TP et paramètres propres au bot'
+        maxDailyLoss:
+          allOf: [{ $ref: '#/components/schemas/Decimal' }]
+          description: Perte maximale journalière qui arrête le bot
+
+    BotInstance:
+      type: object
+      description: Bot activé sur un compte (table `bot_instances`)
+      required: [id, botId, accountId, parameters, maxDailyLoss, status, restarts]
+      properties:
+        id: { type: string, format: uuid }
+        botId: { type: string, format: uuid }
+        accountId: { type: string, format: uuid }
+        parameters: { type: object }
+        maxDailyLoss: { $ref: '#/components/schemas/Decimal' }
+        status:
+          type: string
+          description: États du diagramme d'états-transitions
+          enum: [configured, active, restarting, stopped_by_system, stopped]
+        restarts:
+          type: integer
+          description: '[DEV-BOT-01] Arrêt automatique après 3 plantages en 10 min'
+
+    BotLog:
+      type: object
+      description: Entrée du journal (table `bot_logs`)
+      required: [ts, level]
+      properties:
+        ts: { type: string, format: date-time }
+        level: { type: string, enum: [info, warn, error] }
+        signal: { type: string, examples: [buy, sell, none] }
+        order: { type: object, description: Ordre envoyé au pont }
+        result: { type: string, examples: [filled, rejected, stopped_daily_loss] }
+
+    Notification:
+      type: object
+      required: [id, type, channel, content, read, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        type:
+          type: string
+          enum: [order_filled, margin_call, stop_out, new_device, copy_stopped, bot_stopped]
+        channel: { type: string, enum: [in_app, email] }
+        content: { type: string }
+        read: { type: boolean }
+        createdAt: { type: string, format: date-time }
+
+    AdminDashboard:
+      type: object
+      properties:
+        connectedUsers: { type: integer }
+        ordersPerMinute: { type: number }
+        exposureBySymbol:
+          type: array
+          items:
+            type: object
+            properties:
+              symbol: { type: string }
+              buyVolume: { $ref: '#/components/schemas/Decimal' }
+              sellVolume: { $ref: '#/components/schemas/Decimal' }
+        activeBots: { type: integer }
+        activeCopies: { type: integer }
+
+    AdminUserDetail:
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          properties:
+            accounts:
+              type: array
+              items: { $ref: '#/components/schemas/TradingAccount' }
+            recentDeals:
+              type: array
+              items: { $ref: '#/components/schemas/Deal' }
+            audit:
+              type: array
+              items: { $ref: '#/components/schemas/AuditLogEntry' }
+
+    AuditLogEntry:
+      type: object
+      description: Table `audit_log`, ajout seul
+      required: [id, ts, actorId, action, target]
+      properties:
+        id: { type: string, format: uuid }
+        ts: { type: string, format: date-time }
+        actorId: { type: string, format: uuid }
+        action: { type: string, examples: [user.suspend, symbol.update] }
+        target: { type: string }
+        before: { type: object }
+        after: { type: object }
+        ip: { type: string }
+
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [up, down] }
+        version: { type: string, description: Tag de l'image Docker }
+        checks:
+          type: object
+          additionalProperties:
+            type: string
+            enum: [up, down]
