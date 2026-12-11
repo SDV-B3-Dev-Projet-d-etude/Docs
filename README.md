@@ -16,7 +16,7 @@ Plateforme de trading construite autour de MetaTrader 5, avec copy trading, anal
 
 | Document | Contenu |
 | --- | --- |
-| [DTAC](DTAC.md) | Introduction et glossaire, exigences et contraintes, conception fonctionnelle (cas détaillés, séquences, écrans), conception technique (architecture, API, données, choix technologiques), déploiement, sécurité (droits, RGPD, OWASP), qualité (tests, recette, conventions, installation), risques et points ouverts |
+| [DTAC](DTAC.md) ([version PDF](DTAC.pdf)) | Introduction et glossaire, exigences et contraintes, conception fonctionnelle (cas détaillés, séquences, écrans), conception technique (architecture, API, données, choix technologiques), déploiement, sécurité (droits, RGPD, OWASP), qualité (tests, recette, conventions, installation), risques et points ouverts |
 | [Contrat d'API (OpenAPI 3.1)](api/openapi.yaml) | Routes REST `/api/v1`, schémas, codes d'erreur et canal WebSocket `/ws/v1` ; il fait foi pour les noms de routes |
 | [Dictionnaire de données](annexes/dictionnaire-de-donnees.md) | Chaque colonne des 21 tables : type, contraintes, description |
 | [Script SQL](annexes/schema.sql) | Création de la base sur PostgreSQL 16 (version indicative, avant les migrations de l'ORM) |

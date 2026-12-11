@@ -31,7 +31,7 @@
 | Statut | Relue et validée par l'équipe DEV ; soumise à l'enseignant dans la pull request n°2 |
 | Rédaction | Sulayman Canteau (Product Owner), avec les contributions de l'équipe DEV (voir le suivi des contributions) |
 | Diffusion | Interne au projet : enseignant, jury, équipes DEV et SRC |
-| Dépôt | [SDV-B3-Dev-Projet-d-etude/Docs](https://github.com/SDV-B3-Dev-Projet-d-etude/Docs), fichier `DTAC.md` ; version PDF générée à chaque version |
+| Dépôt | [SDV-B3-Dev-Projet-d-etude/Docs](https://github.com/SDV-B3-Dev-Projet-d-etude/Docs), fichier `DTAC.md` ; version PDF : [`DTAC.pdf`](DTAC.pdf), régénérée à chaque version |
 | Langue | Documentation en français ; noms techniques (classes, tables, routes, code) en anglais |
 
 ### Liste de diffusion
