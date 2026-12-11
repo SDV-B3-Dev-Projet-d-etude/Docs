@@ -2,10 +2,10 @@
 
 Scénario S5 du cahier des charges de développement : DEV-BO-01, BO-01, NOT-01.
 
-- Les messages envoyés aux objets sont les méthodes du [diagramme de classes](10-classes.md) : `suspendre` et `leverSuspension` de `User` et de `TradingAccount`, `arreterParSysteme` de `CopySubscription` et de `BotInstance`, `tracer` de `AuditLog`, `envoyer` de `Notification`, `desactiverTrading` et `reactiverTrading` de `Mt5Gateway`.
+- Les messages envoyés aux objets sont les méthodes du [diagramme de classes](10-classes.md) : `suspend` et `liftSuspension` de `User` et de `TradingAccount`, `stopBySystem` de `CopySubscription` et de `BotInstance`, `record` de `AuditLog`, `send` de `Notification`, `disableTrading` et `enableTrading` de `Mt5Gateway`.
 - Une copie ou un bot suspendu passe à l'état « Arrêtée par le système » ([diagramme d'états-transitions](08-etats-transitions.md)).
 - Blanc «complet» : validation par un deuxième responsable pour un compte réel, produit complet uniquement.
-- Routes (fichier OpenAPI) : `PUT /admin/users/{userId}/suspension`, `PUT /admin/copy-subscriptions/{subscriptionId}/suspension`, `PUT /admin/bot-instances/{botInstanceId}/suspension` ; la levée par `DELETE` sur la même route. Les trois routes sont dans l'OpenAPI 1.1.0 (DEV-BO-01).
+- Routes (fichier OpenAPI) : `PUT /admin/users/{userId}/suspension`, `PUT /admin/copy-subscriptions/{subscriptionId}/suspension`, `PUT /admin/bot-instances/{botInstanceId}/suspension` ; la levée par `DELETE` sur la même route. Les trois routes sont dans l'OpenAPI 1.1.1 (DEV-BO-01).
 
 ```mermaid
 sequenceDiagram
@@ -34,28 +34,30 @@ sequenceDiagram
   end
 
   alt suspendre un utilisateur
-    Svc->>U: suspendre(motif)
+    Svc->>U: suspend(reason)
     loop pour chaque compte de l'utilisateur
-      U->>C: suspendre(motif)
-      C->>GW: desactiverTrading(login)
+      U->>C: suspend(reason)
+      C->>GW: disableTrading(login)
       opt l'administrateur choisit de clôturer les positions
-        C->>GW: cloturerPosition(login, ticket, volume)
+        C->>GW: closePosition(login, ticket, volume)
       end
     end
-    U->>S: arreterParSysteme(motif)
-    U->>B: arreterParSysteme(motif)
+    loop pour chaque copie et chaque bot de ses comptes
+      Svc->>S: stopBySystem(reason)
+      Svc->>B: stopBySystem(reason)
+    end
   else suspendre une copie
-    Svc->>S: arreterParSysteme(motif)
+    Svc->>S: stopBySystem(reason)
     opt clôturer les positions copiées
-      S->>C: cloturerPosition(ticket, volume)
-      C->>GW: cloturerPosition(login, ticket, volume)
+      S->>C: closePosition(ticket, volume)
+      C->>GW: closePosition(login, ticket, volume)
     end
   else suspendre un bot
-    Svc->>B: arreterParSysteme(motif)
+    Svc->>B: stopBySystem(reason)
   end
 
-  Svc->>AL: tracer(administrateur, "suspension", cible, motif)
-  Svc->>N: envoyer() au trader, e-mail et in-app (NOT-01)
+  Svc->>AL: record(admin, "suspension", target, reason)
+  Svc->>N: send() au trader, e-mail et in-app (NOT-01)
   Svc-->>API: 200 OK
   API-->>BO: 200 OK
   BO-->>A: statut « Suspendu » ou « Arrêtée par le système »
@@ -64,12 +66,12 @@ sequenceDiagram
     A->>BO: cliquer sur « Lever la suspension »
     BO->>API: DELETE /api/v1/admin/users/{userId}/suspension
     API->>Svc: levée
-    Svc->>U: leverSuspension()
+    Svc->>U: liftSuspension()
     loop pour chaque compte de l'utilisateur
-      U->>C: leverSuspension()
-      C->>GW: reactiverTrading(login)
+      U->>C: liftSuspension()
+      C->>GW: enableTrading(login)
     end
-    Svc->>AL: tracer(administrateur, "levée de suspension", cible, motif)
+    Svc->>AL: record(admin, "levée de suspension", target, reason)
     Svc-->>API: 200 OK
   end
 ```

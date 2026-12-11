@@ -2,9 +2,16 @@
 
 Les classes marquées «complet» et les liens en pointillés n'existent que dans le produit complet.
 
-Il intègre les ajouts de Lucas Molendi : clés d'idempotence (`cleIdempotence`) sur les opérations, les réplications et le journal des bots, seuils SL/TP en pourcentage sur la copie, rôle du compte typé (`RoleCompte`), date des notifications, lien entre une commission et la transaction qui la verse.
+**Convention de nommage** : classes, attributs, méthodes et énumérations sont en anglais, comme l'OpenAPI et le code. Les noms d'attributs reprennent ceux de l'OpenAPI quand ils existent (`initialBalance`, `botDriven`, `maxDailyLoss`…). Le [MLD](11-mld.md) suit la même règle en `snake_case`.
 
-Les méthodes sont celles appelées dans les diagrammes de séquence S1 à S6. Le pont MT5 apparaît comme l'interface `Mt5Gateway` et ses implémentations (réalisation : pointillés et triangle vide). Les méthodes `deposer`, `demanderRetrait`, `confirmer`, `valider`, `crediter` et `debiter` ne servent que dans le produit complet (S6).
+Les méthodes sont celles appelées dans les diagrammes de séquence S1 à S6. Le pont MT5 apparaît comme l'interface `Mt5Gateway` et ses implémentations (réalisation : pointillés et triangle vide). Les méthodes `deposit`, `requestWithdrawal`, `confirm`, `approve`, `credit` et `debit` ne servent que dans le produit complet (S6).
+
+Règles portées par les méthodes :
+
+- **Arrêt d'une copie ou d'un bot** : `stop(closePositions)` quand le trader arrête lui-même (état Arrêtée) ; `stopBySystem(reason)` pour tout arrêt automatique : perte maximale, suspension par un administrateur, profil fournisseur retiré, 3 plantages en 10 minutes (état Arrêtée par le système). Les deux classes `CopySubscription` et `BotInstance` ont les deux mêmes méthodes.
+- **Modification d'une position** : `modifyPosition` renvoie un `OrderResult`, comme `Mt5Gateway.modifyPosition`, car MT5 peut refuser un SL ou un TP. Elle n'a pas de clé d'idempotence : appliquer deux fois les mêmes SL et TP donne le même résultat.
+- **Mandats de copie** : une copie garde l'historique de ses mandats (0..*), mais un seul est actif à la fois, celui dont `revokedAt` est vide ; `isValid()` le vérifie et `revoke()` le clôt avant qu'un nouveau soit signé.
+- **Double validation d'un retrait** : `Transaction.approve(approver)` est appelée deux fois, par deux responsables différents. Le premier appel remplit `firstApproverId` (statut `TO_APPROVE`), le second `secondApproverId` (statut `APPROVED`) ; le même responsable ne peut pas valider deux fois.
 
 ```mermaid
 classDiagram
@@ -14,269 +21,318 @@ classDiagram
     -UUID id
     -String keycloakId
     -String email
-    -String statut
-    -String statutKyc
-    -Date createdAt
-    +creerDepuisJeton(jeton)$ User
-    +ouvrirCompte(type) TradingAccount
-    +suspendre(motif) void
-    +leverSuspension() void
-    +supprimer() void
+    -UserStatus status
+    -String kycStatus
+    -DateTime createdAt
+    +createFromToken(token)$ User
+    +openAccount(type) TradingAccount
+    +suspend(reason) void
+    +liftSuspension() void
+    +delete() void
   }
   class TradingAccount {
+    -UUID id
     -long mt5Login
-    -TypeCompte type
-    -String groupe
-    -String devise
-    -decimal soldeInitial
-    -RoleCompte role
-    -boolean piloteParBot
-    -boolean suspendu
-    +passerOrdre(ordre, cleIdempotence) Deal
-    +modifierPosition(ticket, sl, tp) void
-    +cloturerPosition(ticket, volume) Deal
-    +reinitialiser() void
-    +suspendre(motif) void
-    +leverSuspension() void
-    +getStats(periode) AccountStats
-    +deposer(montant, moyen) Transaction
-    +demanderRetrait(montant, moyen) Transaction
+    -String name
+    -AccountType type
+    -String group
+    -String currency
+    -decimal initialBalance
+    -AccountRole role
+    -boolean botDriven
+    -AccountStatus status
+    +placeOrder(order, idempotencyKey) Deal
+    +modifyPosition(ticket, stopLoss, takeProfit) OrderResult
+    +closePosition(ticket, volume) Deal
+    +reset() void
+    +suspend(reason) void
+    +liftSuspension() void
+    +getStats(period) AccountStats
+    +deposit(amount, method) Transaction
+    +requestWithdrawal(amount, method) Transaction
   }
   class Deal {
-    -long ticket
-    -String symbole
-    -String sens
+    -long mt5Ticket
+    -String symbol
+    -String side
     -decimal volume
     -decimal profit
-    -String origine
-    -String cleIdempotence
+    -String source
+    -DateTime openedAt
+    -DateTime closedAt
+    -String idempotencyKey
   }
   class AccountSnapshot {
-    -DateTime ts
-    -decimal solde
-    -decimal equite
-    -decimal marge
-    -decimal margeLibre
+    -DateTime takenAt
+    -decimal balance
+    -decimal equity
+    -decimal margin
+    -decimal freeMargin
   }
   class AccountStats {
-    -String periode
-    -decimal rendement
-    -decimal tauxReussite
+    -String period
+    -decimal returnPercent
+    -decimal winRate
     -decimal profitFactor
-    -decimal drawdownMax
-    +calculer() void
+    -decimal maxDrawdown
+    +compute() void
   }
   class PriceBar {
-    -String symbole
-    -String uniteTemps
-    -DateTime ts
-    -decimal ouverture
-    -decimal haut
-    -decimal bas
-    -decimal cloture
+    -String symbol
+    -String timeframe
+    -DateTime startAt
+    -decimal open
+    -decimal high
+    -decimal low
+    -decimal close
+    -decimal volume
   }
   class ProviderProfile {
     -String description
-    -Date actifDepuis
-    -int nbCopieurs
+    -Date activeSince
+    -int followers
     -boolean visible
-    +publier() void
-    +retirer() void
+    +publish() void
+    +withdraw() void
   }
   class CopySubscription {
-    -String mode
-    -decimal valeur
+    -CopyMode mode
+    -decimal ratio
+    -decimal fixedLot
     -decimal stopLossPct
     -decimal takeProfitPct
-    -decimal perteMax
-    -StatutAutomatisation statut
-    +activer() void
-    +arreter(cloturer) void
-    +arreterParSysteme(motif) void
-    +repliquer(deal) CopyExecution
+    -decimal maxLoss
+    -RunStatus status
+    -String stopReason
+    +activate() void
+    +stop(closePositions) void
+    +stopBySystem(reason) void
+    +replicate(deal) CopyExecution
   }
   class CopyExecution {
-    -long ticketSource
-    -long ticketCopie
+    -long sourceTicket
+    -long copyTicket
     -decimal volume
-    -int latenceMs
-    -String statut
-    -String cleIdempotence
+    -int latencyMs
+    -String status
+    -String rejectReason
+    -String idempotencyKey
   }
   class Bot {
-    -String nom
+    -String name
     -String description
     -String version
-    -JSON schemaParametres
+    -JSON parameterSchema
   }
   class BotInstance {
-    -JSON parametres
-    -decimal perteMaxJour
-    -StatutAutomatisation statut
-    -int redemarrages
-    +demarrer() void
-    +arreter() void
-    +arreterParSysteme(motif) void
-    +calculerSignal(prix) Signal
-    +journaliser(signal, ordre, resultat) BotLog
+    -JSON parameters
+    -decimal maxDailyLoss
+    -RunStatus status
+    -int restarts
+    -String stopReason
+    +start() void
+    +stop(closePositions) void
+    +stopBySystem(reason) void
+    +computeSignal(price) Signal
+    +log(signal, order, result) BotLog
   }
   class BotLog {
-    -DateTime ts
-    -String niveau
+    -DateTime loggedAt
+    -String level
     -String signal
-    -JSON ordre
-    -String resultat
-    -String cleIdempotence
+    -JSON order
+    -String result
+    -String idempotencyKey
   }
   class Notification {
     -String type
-    -String canal
-    -boolean lu
+    -String channel
+    -String body
+    -boolean read
     -DateTime createdAt
-    +envoyer() void
+    +send() void
   }
   class AuditLog {
     -String action
-    -String cible
-    -JSON avant
-    -JSON apres
-    -String ip
-    -DateTime ts
-    +tracer(acteur, action, cible, motif)$ AuditLog
+    -String targetType
+    -String targetId
+    -JSON before
+    -JSON after
+    -String sourceIp
+    -DateTime loggedAt
+    +record(actor, action, target, reason)$ AuditLog
   }
   class Mt5Gateway {
     <<interface>>
-    +creerCompte(groupe, soldeInitial) IdentifiantsMt5
-    +lireCompte(login) EtatCompte
-    +envoyerOrdre(login, ordre, cleIdempotence) ResultatOrdre
-    +modifierPosition(login, ticket, sl, tp) ResultatOrdre
-    +cloturerPosition(login, ticket, volume) ResultatOrdre
-    +desactiverTrading(login) void
-    +reactiverTrading(login) void
-    +crediter(login, montant) void
-    +debiter(login, montant) void
+    +createAccount(group, initialBalance) Mt5Credentials
+    +readAccount(login) AccountState
+    +sendOrder(login, order, idempotencyKey) OrderResult
+    +modifyPosition(login, ticket, stopLoss, takeProfit) OrderResult
+    +closePosition(login, ticket, volume) OrderResult
+    +disableTrading(login) void
+    +enableTrading(login) void
+    +credit(login, amount) void
+    +debit(login, amount) void
   }
   class MetaApiGateway {
-    -String jetonMetaApi
+    -String metaApiToken
   }
   class ManagerApiGateway {
-    -String serveurManager
+    -String managerServer
   }
-  class FauxMt5Gateway {
-    -Map comptes
+  class FakeMt5Gateway {
+    -Map accounts
   }
   class KycVerification {
     <<complet>>
-    -String prestataire
-    -String statut
-    -String niveauRisque
-    -boolean sanctionsPpe
-    -Date verifieLe
+    -String provider
+    -String status
+    -String riskLevel
+    -boolean sanctionsPep
+    -DateTime verifiedAt
   }
   class SuitabilityAnswer {
     <<complet>>
-    -JSON reponses
+    -JSON answers
     -int score
-    -Date reponduLe
+    -DateTime answeredAt
   }
   class CopyMandate {
     <<complet>>
     -String version
-    -Date signeLe
-    -String preuveSignature
-    -Date revoqueLe
-    +estValide() boolean
-    +revoquer() void
+    -DateTime signedAt
+    -String signatureProof
+    -DateTime revokedAt
+    +isValid() boolean
+    +revoke() void
   }
   class Transaction {
     <<complet>>
-    -String type
-    -decimal montant
-    -String devise
-    -String statut
-    -String refPrestataire
-    +confirmer(webhook) void
-    +valider(responsable) void
+    -TransactionType type
+    -decimal amount
+    -String currency
+    -TransactionStatus status
+    -String providerRef
+    -UUID firstApproverId
+    -UUID secondApproverId
+    +confirm(webhook) void
+    +approve(approver) void
   }
   class PaymentMethod {
     <<complet>>
     -String type
-    -String titulaire
-    -String derniers4
-    -String jetonPrestataire
-    -boolean verifie
-    +verifier(titulaire) boolean
+    -String holder
+    -String last4
+    -String providerToken
+    -boolean verified
+    +verify(holder) boolean
   }
   class RiskLimit {
     <<complet>>
-    -decimal expositionMax
-    -JSON limitesSymbole
-    -boolean bloque
-    +verifier(ordre) boolean
+    -decimal maxExposure
+    -JSON symbolLimits
+    -boolean blocked
+    +check(order) boolean
   }
   class Commission {
     <<complet>>
-    -String periode
+    -String period
     -decimal highWaterMark
-    -decimal taux
-    -decimal montant
-    -String statut
-    +calculer() decimal
+    -decimal rate
+    -decimal amount
+    -String status
+    +compute() decimal
   }
-  class StatutAutomatisation {
+  class RunStatus {
     <<enumeration>>
-    CONFIGUREE
+    CONFIGURED
     ACTIVE
-    EN_REDEMARRAGE
-    ARRETEE_SYSTEME
-    ARRETEE
+    RESTARTING
+    STOPPED_BY_SYSTEM
+    STOPPED
   }
-  class TypeCompte {
+  class AccountType {
     <<enumeration>>
     DEMO
-    REEL
+    LIVE
   }
-  class RoleCompte {
+  class AccountRole {
     <<enumeration>>
     STANDARD
-    COPIEUR
-    FOURNISSEUR
+    FOLLOWER
+    PROVIDER
+  }
+  class AccountStatus {
+    <<enumeration>>
+    ACTIVE
+    ARCHIVED
+    SUSPENDED
+  }
+  class UserStatus {
+    <<enumeration>>
+    ACTIVE
+    SUSPENDED
+    DELETED
+  }
+  class CopyMode {
+    <<enumeration>>
+    PROPORTIONAL
+    FIXED_LOT
+  }
+  class TransactionType {
+    <<enumeration>>
+    DEPOSIT
+    WITHDRAWAL
+  }
+  class TransactionStatus {
+    <<enumeration>>
+    PENDING
+    TO_APPROVE
+    APPROVED
+    CONFIRMED
+    REJECTED
   }
 
-  User "1" --> "0..*" TradingAccount : possède
-  User "1" --> "0..*" Notification : reçoit
+  User "1" --> "0..*" TradingAccount : owns
+  User "1" --> "0..*" Notification : receives
   TradingAccount "1" *-- "0..*" Deal
   TradingAccount "1" *-- "0..*" AccountSnapshot
   TradingAccount "1" *-- "0..*" AccountStats
   TradingAccount "1" -- "0..1" ProviderProfile
   TradingAccount "1" -- "0..*" CopySubscription : source
-  TradingAccount "1" -- "0..*" CopySubscription : copieur
+  TradingAccount "1" -- "0..*" CopySubscription : follower
   CopySubscription "1" *-- "0..*" CopyExecution
-  TradingAccount "1" -- "0..*" BotInstance : pilote
-  Bot "1" -- "0..*" BotInstance : instancié en
+  TradingAccount "1" -- "0..*" BotInstance : drives
+  Bot "1" -- "0..*" BotInstance : instantiated as
   BotInstance "1" *-- "0..*" BotLog
-  BotInstance "0..*" --> "0..*" PriceBar : analyse
-  Notification "0..*" --> "0..1" CopySubscription : concerne
-  Notification "0..*" --> "0..1" BotInstance : concerne
+  BotInstance "0..*" --> "0..*" PriceBar : analyses
+  Notification "0..*" --> "0..1" CopySubscription : about
+  Notification "0..*" --> "0..1" BotInstance : about
 
   User "1" .. "0..*" KycVerification
   User "1" .. "0..*" SuitabilityAnswer
   User "1" .. "0..*" PaymentMethod
   TradingAccount "1" .. "0..*" Transaction
   Transaction "0..*" .. "1" PaymentMethod
-  CopySubscription "1" .. "0..1" CopyMandate
+  User "0..1" .. "0..*" Transaction : approves
+  CopySubscription "1" .. "0..*" CopyMandate : history
   CopySubscription "1" .. "0..*" Commission
-  Commission "0..1" .. "0..1" Transaction : versée par
+  Commission "0..1" .. "0..1" Transaction : paid by
   TradingAccount "1" .. "0..1" RiskLimit
 
   Mt5Gateway <|.. MetaApiGateway
   Mt5Gateway <|.. ManagerApiGateway
-  Mt5Gateway <|.. FauxMt5Gateway
-  TradingAccount ..> Mt5Gateway : utilise
-  User "1" --> "0..*" AuditLog : acteur
+  Mt5Gateway <|.. FakeMt5Gateway
+  TradingAccount ..> Mt5Gateway : uses
+  User "1" --> "0..*" AuditLog : actor
 
-  CopySubscription ..> StatutAutomatisation
-  BotInstance ..> StatutAutomatisation
-  TradingAccount ..> TypeCompte
-  TradingAccount ..> RoleCompte
+  CopySubscription ..> RunStatus
+  CopySubscription ..> CopyMode
+  BotInstance ..> RunStatus
+  TradingAccount ..> AccountType
+  TradingAccount ..> AccountRole
+  TradingAccount ..> AccountStatus
+  User ..> UserStatus
+  Transaction ..> TransactionType
+  Transaction ..> TransactionStatus
 ```

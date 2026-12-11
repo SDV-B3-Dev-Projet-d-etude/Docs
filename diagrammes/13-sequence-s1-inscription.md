@@ -50,7 +50,7 @@ sequenceDiagram
   Web->>API: GET /api/v1/me (Bearer)
   API->>API: vérifier signature, expiration, audience et rôle trader
   API->>Svc: lire le profil (jeton)
-  Svc->>U: creerDepuisJeton(jeton)
+  Svc->>U: createFromToken(token)
   U-->>Svc: utilisateur (créé à la première connexion)
   Svc-->>API: profil
   API-->>Web: 200 OK
@@ -60,14 +60,14 @@ sequenceDiagram
   V->>Web: cliquer sur « Créer un compte démo »
   Web->>API: POST /api/v1/accounts (Bearer)
   API->>Svc: créer un compte démo
-  Svc->>U: ouvrirCompte(DEMO)
+  Svc->>U: openAccount(DEMO)
   break l'utilisateur a déjà 5 comptes
     U-->>Svc: refus
     Svc-->>API: 409 Conflict (RFC 9457)
     API-->>Web: 409 Conflict
   end
-  U->>C: «create» (type DEMO, solde initial 10 000 €)
-  C->>GW: creerCompte(groupe démo, 10 000 €)
+  U->>C: «create» (type DEMO, initialBalance 10 000 €)
+  C->>GW: createAccount(demo group, 10 000 €)
   GW-->>C: login, mot de passe trader et investisseur
   C-->>U: compte (seul le login est enregistré)
   U-->>Svc: compte : TradingAccount

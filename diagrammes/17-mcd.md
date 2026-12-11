@@ -1,198 +1,207 @@
 # MCD — Plateforme de trading (Merise, produit complet)
 
-Modèle conceptuel tiré du [MLD](11-mld.md) : il montre les entités, leurs propriétés et les associations, sans les clés étrangères, qui n'apparaissent qu'au passage au MLD. L'identifiant de chaque entité est sa première propriété, marquée PK.
+Modèle conceptuel tiré du [MLD](11-mld.md) : il montre les entités, leurs propriétés principales et les associations, sans les clés étrangères, qui n'apparaissent qu'au passage au MLD. Noms en anglais, comme le MLD, le diagramme de classes et l'OpenAPI.
 
 - Traits pleins : V1 démo. Pointillés : produit complet.
 - Mermaid ne dessine pas les ovales des associations Merise : le nom de l'association est écrit sur le lien, et le tableau sous le diagramme donne les cardinalités Merise (min,max), lues depuis l'entité.
 
 ```mermaid
 erDiagram
-  UTILISATEUR {
+  USER {
     uuid id PK
     string email
-    string statut
+    string status
   }
-  COMPTE_TRADING {
+  TRADING_ACCOUNT {
     uuid id PK
-    int login_mt5
-    string nom
+    int mt5_login
+    string name
     string type
-    string groupe
-    decimal solde_initial
-    string statut
+    string mt5_group
+    decimal initial_balance
+    string status
   }
-  OPERATION {
+  DEAL {
     uuid id PK
-    int ticket
-    string symbole
-    string sens
+    int mt5_ticket
+    string symbol
+    string side
     decimal volume
     decimal profit
-    string origine
+    string source
   }
-  INSTANTANE {
+  ACCOUNT_SNAPSHOT {
     uuid id PK
-    datetime horodatage
-    decimal solde
-    decimal equite
-    decimal marge
+    datetime taken_at
+    decimal balance
+    decimal equity
+    decimal margin
   }
-  STATISTIQUE {
+  ACCOUNT_STATS {
     uuid id PK
-    string periode
-    decimal rendement
-    decimal taux_reussite
+    string period
+    decimal return_percent
+    decimal win_rate
     decimal profit_factor
-    decimal drawdown_max
+    decimal max_drawdown
   }
-  BOUGIE {
+  PRICE_BAR {
     int id PK
-    string symbole
-    string unite_temps
-    datetime debut
-    decimal ouverture
-    decimal cloture
+    string symbol
+    string timeframe
+    datetime start_at
+    decimal open
+    decimal close
   }
-  PROFIL_FOURNISSEUR {
+  PROVIDER_PROFILE {
     uuid id PK
     string description
-    date actif_depuis
+    date active_since
     boolean visible
   }
-  COPIE {
+  COPY_SUBSCRIPTION {
     uuid id PK
     string mode
-    decimal valeur
-    decimal perte_max
-    string statut
+    decimal ratio
+    decimal stop_loss_pct
+    decimal max_loss
+    string status
   }
-  REPLICATION {
+  COPY_EXECUTION {
     uuid id PK
-    int ticket_source
-    int ticket_copie
-    int latence_ms
-    string statut
+    int source_ticket
+    int copy_ticket
+    int latency_ms
+    string status
   }
   BOT {
     uuid id PK
-    string nom
+    string name
     string version
-    json schema_parametres
+    json parameter_schema
   }
-  INSTANCE_BOT {
+  BOT_INSTANCE {
     uuid id PK
-    json parametres
-    decimal perte_max_jour
-    string statut
+    json parameters
+    decimal max_daily_loss
+    string status
   }
-  JOURNAL_BOT {
+  BOT_LOG {
     uuid id PK
-    datetime horodatage
+    datetime logged_at
     string signal
-    string resultat
+    string result
   }
   NOTIFICATION {
     uuid id PK
     string type
-    string canal
-    boolean lu
+    string channel
+    boolean read
   }
-  ACTION_AUDITEE {
+  AUDIT_LOG {
     uuid id PK
     string action
-    string cible
-    datetime horodatage
+    string target_type
+    datetime logged_at
   }
-  VERIFICATION_KYC {
+  KYC_VERIFICATION {
     uuid id PK
-    string statut
-    boolean sanctions_ppe
+    string status
+    boolean sanctions_pep
   }
-  QUESTIONNAIRE {
+  SUITABILITY_ANSWER {
     uuid id PK
     int score
   }
-  MOYEN_PAIEMENT {
+  PAYMENT_METHOD {
     uuid id PK
     string type
-    string titulaire
-    boolean verifie
+    string holder
+    boolean verified
   }
   TRANSACTION {
     uuid id PK
     string type
-    decimal montant
-    string statut
+    decimal amount
+    string status
   }
-  MANDAT {
+  COPY_MANDATE {
     uuid id PK
     string version
-    datetime signe_le
+    datetime signed_at
+    datetime revoked_at
   }
   COMMISSION {
     uuid id PK
-    string periode
+    string period
     decimal high_water_mark
-    decimal montant
+    decimal amount
   }
-  LIMITE_RISQUE {
+  RISK_LIMIT {
     uuid id PK
-    decimal exposition_max
-    boolean bloque
+    decimal max_exposure
+    boolean blocked
   }
 
-  UTILISATEUR ||--o{ COMPTE_TRADING : posseder
-  UTILISATEUR ||--o{ NOTIFICATION : recevoir
-  UTILISATEUR |o--o{ ACTION_AUDITEE : effectuer
-  COMPTE_TRADING ||--o{ OPERATION : enregistrer
-  COMPTE_TRADING ||--o{ INSTANTANE : photographier
-  COMPTE_TRADING ||--o{ STATISTIQUE : mesurer
-  COMPTE_TRADING ||--o| PROFIL_FOURNISSEUR : publier
-  COMPTE_TRADING ||--o{ COPIE : etre_copie
-  COMPTE_TRADING ||--o{ COPIE : copier
-  COPIE ||--o{ REPLICATION : produire
-  BOT ||--o{ INSTANCE_BOT : instancier
-  COMPTE_TRADING ||--o{ INSTANCE_BOT : piloter
-  INSTANCE_BOT ||--o{ JOURNAL_BOT : journaliser
-
-  UTILISATEUR ||..o{ VERIFICATION_KYC : verifier
-  UTILISATEUR ||..o{ QUESTIONNAIRE : repondre
-  UTILISATEUR ||..o{ MOYEN_PAIEMENT : enregistrer
-  COMPTE_TRADING ||..o{ TRANSACTION : mouvementer
-  MOYEN_PAIEMENT ||..o{ TRANSACTION : utiliser
-  COPIE ||..o| MANDAT : encadrer
-  UTILISATEUR ||..o{ MANDAT : signer
-  COPIE ||..o{ COMMISSION : generer
-  COMPTE_TRADING ||..o| LIMITE_RISQUE : limiter
+  USER ||--o{ TRADING_ACCOUNT : owns
+  USER ||--o{ NOTIFICATION : receives
+  USER |o--o{ AUDIT_LOG : performs
+  TRADING_ACCOUNT ||--o{ DEAL : records
+  TRADING_ACCOUNT ||--o{ ACCOUNT_SNAPSHOT : captures
+  TRADING_ACCOUNT ||--o{ ACCOUNT_STATS : measures
+  TRADING_ACCOUNT ||--o| PROVIDER_PROFILE : publishes
+  TRADING_ACCOUNT ||--o{ COPY_SUBSCRIPTION : is_copied
+  TRADING_ACCOUNT ||--o{ COPY_SUBSCRIPTION : follows
+  COPY_SUBSCRIPTION ||--o{ COPY_EXECUTION : produces
+  COPY_SUBSCRIPTION |o--o{ NOTIFICATION : concerns
+  BOT ||--o{ BOT_INSTANCE : instantiates
+  TRADING_ACCOUNT ||--o{ BOT_INSTANCE : drives
+  BOT_INSTANCE ||--o{ BOT_LOG : logs
+  BOT_INSTANCE |o--o{ NOTIFICATION : concerns
+  USER ||..o{ KYC_VERIFICATION : verifies
+  USER ||..o{ SUITABILITY_ANSWER : answers
+  USER ||..o{ PAYMENT_METHOD : registers
+  TRADING_ACCOUNT ||..o{ TRANSACTION : moves
+  PAYMENT_METHOD ||..o{ TRANSACTION : is_used_by
+  USER |o..o{ TRANSACTION : approves
+  COPY_SUBSCRIPTION ||..o{ COPY_MANDATE : frames
+  USER ||..o{ COPY_MANDATE : signs
+  COPY_SUBSCRIPTION ||..o{ COMMISSION : generates
+  TRANSACTION |o..o| COMMISSION : pays
+  TRADING_ACCOUNT ||..o| RISK_LIMIT : limits
 ```
 
 ## Associations et cardinalités Merise
 
 | Association | Entité A (card.) | Entité B (card.) | Lecture |
 | --- | --- | --- | --- |
-| posséder | UTILISATEUR (0,n) | COMPTE_TRADING (1,1) | Un utilisateur a de 0 à 5 comptes démo ; un compte a un seul propriétaire |
-| recevoir | UTILISATEUR (0,n) | NOTIFICATION (1,1) | |
-| effectuer | UTILISATEUR (0,n) | ACTION_AUDITEE (0,1) | 0 si l'auteur a supprimé son compte (RGPD) |
-| enregistrer | COMPTE_TRADING (0,n) | OPERATION (1,1) | |
-| photographier | COMPTE_TRADING (0,n) | INSTANTANE (1,1) | Un instantané par minute |
-| mesurer | COMPTE_TRADING (0,n) | STATISTIQUE (1,1) | Une ligne par période |
-| publier | COMPTE_TRADING (0,1) | PROFIL_FOURNISSEUR (1,1) | |
-| être copié | COMPTE_TRADING (0,n) | COPIE (1,1) | Compte du fournisseur |
-| copier | COMPTE_TRADING (0,n) | COPIE (1,1) | Compte du copieur |
-| produire | COPIE (0,n) | REPLICATION (1,1) | |
-| instancier | BOT (0,n) | INSTANCE_BOT (1,1) | |
-| piloter | COMPTE_TRADING (0,n) | INSTANCE_BOT (1,1) | |
-| journaliser | INSTANCE_BOT (0,n) | JOURNAL_BOT (1,1) | |
-| vérifier «complet» | UTILISATEUR (0,n) | VERIFICATION_KYC (1,1) | |
-| répondre «complet» | UTILISATEUR (0,n) | QUESTIONNAIRE (1,1) | |
-| enregistrer «complet» | UTILISATEUR (0,n) | MOYEN_PAIEMENT (1,1) | |
-| mouvementer «complet» | COMPTE_TRADING (0,n) | TRANSACTION (1,1) | |
-| utiliser «complet» | MOYEN_PAIEMENT (0,n) | TRANSACTION (1,1) | |
-| encadrer «complet» | COPIE (0,1) | MANDAT (1,1) | |
-| signer «complet» | UTILISATEUR (0,n) | MANDAT (1,1) | |
-| générer «complet» | COPIE (0,n) | COMMISSION (1,1) | Une commission par mois |
-| limiter «complet» | COMPTE_TRADING (0,1) | LIMITE_RISQUE (1,1) | |
+| owns | USER (0,n) | TRADING_ACCOUNT (1,1) | Un utilisateur a de 0 à 5 comptes démo ; un compte a un seul propriétaire |
+| receives | USER (0,n) | NOTIFICATION (1,1) |  |
+| performs | USER (0,n) | AUDIT_LOG (0,1) | 0 si l'auteur a supprimé son compte (RGPD) |
+| records | TRADING_ACCOUNT (0,n) | DEAL (1,1) |  |
+| captures | TRADING_ACCOUNT (0,n) | ACCOUNT_SNAPSHOT (1,1) | Un instantané par minute |
+| measures | TRADING_ACCOUNT (0,n) | ACCOUNT_STATS (1,1) | Une ligne par période |
+| publishes | TRADING_ACCOUNT (0,1) | PROVIDER_PROFILE (1,1) |  |
+| is_copied | TRADING_ACCOUNT (0,n) | COPY_SUBSCRIPTION (1,1) | Compte du fournisseur |
+| follows | TRADING_ACCOUNT (0,n) | COPY_SUBSCRIPTION (1,1) | Compte du copieur |
+| produces | COPY_SUBSCRIPTION (0,n) | COPY_EXECUTION (1,1) |  |
+| concerns | COPY_SUBSCRIPTION (0,n) | NOTIFICATION (0,1) |  |
+| instantiates | BOT (0,n) | BOT_INSTANCE (1,1) |  |
+| drives | TRADING_ACCOUNT (0,n) | BOT_INSTANCE (1,1) |  |
+| logs | BOT_INSTANCE (0,n) | BOT_LOG (1,1) |  |
+| concerns | BOT_INSTANCE (0,n) | NOTIFICATION (0,1) |  |
+| verifies | USER (0,n) | KYC_VERIFICATION (1,1) | «complet» |
+| answers | USER (0,n) | SUITABILITY_ANSWER (1,1) | «complet» |
+| registers | USER (0,n) | PAYMENT_METHOD (1,1) | «complet» |
+| moves | TRADING_ACCOUNT (0,n) | TRANSACTION (1,1) | «complet» |
+| is_used_by | PAYMENT_METHOD (0,n) | TRANSACTION (1,1) | «complet» |
+| approves | USER (0,n) | TRANSACTION (0,2) | «complet» Deux responsables différents par retrait validé |
+| frames | COPY_SUBSCRIPTION (0,n) | COPY_MANDATE (1,1) | «complet» Historique des mandats ; un seul actif (non révoqué) |
+| signs | USER (0,n) | COPY_MANDATE (1,1) | «complet» |
+| generates | COPY_SUBSCRIPTION (0,n) | COMMISSION (1,1) | «complet» Une commission par mois |
+| pays | TRANSACTION (0,1) | COMMISSION (0,1) | «complet» Transaction qui verse la commission |
+| limits | TRADING_ACCOUNT (0,1) | RISK_LIMIT (1,1) | «complet» |
 
-BOUGIE n'a aucune association : les prix sont communs à tous les utilisateurs.
+PRICE_BAR n'a aucune association : les prix sont communs à tous les utilisateurs.
 
-Passage au MLD : chaque association (0,n)–(1,1) devient une clé étrangère dans la table côté (1,1) ; les associations (0,1)–(1,1) donnent une clé étrangère unique (`provider_profiles.account_id`, `copy_mandates.subscription_id`, `risk_limits.account_id`).
+Passage au MLD : chaque association (0,n)–(1,1) devient une clé étrangère dans la table côté (1,1) ; les associations (0,1)–(1,1) donnent une clé étrangère unique (`provider_profiles.account_id`, `risk_limits.account_id`). `approves` devient deux clés étrangères dans `transactions` (`first_approver_id`, `second_approver_id`). `frames` reste en (0,n) : `copy_mandates.subscription_id` n'est pas unique, un index partiel limite à un mandat non révoqué par copie.

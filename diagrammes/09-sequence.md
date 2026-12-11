@@ -2,7 +2,7 @@
 
 Scénarios S3 et S4 du cahier des charges de développement. Version fusionnée : structure reliée au diagramme de classes, avec les ajouts de Lucas Molendi (contrôles 401/403 et 422 à l'activation, contrôle de risque avant chaque ordre, clôture des positions à l'arrêt automatique, redémarrage du bot, enregistrement des opérations et des instantanés, commission mensuelle).
 
-- Les messages envoyés aux objets sont les méthodes du [diagramme de classes](10-classes.md) : `activer`, `repliquer`, `arreter`, `arreterParSysteme` de `CopySubscription` ; `demarrer`, `calculerSignal`, `journaliser`, `arreter`, `arreterParSysteme` de `BotInstance` ; `passerOrdre`, `cloturerPosition` de `TradingAccount` ; `envoyer` de `Notification` ; `envoyerOrdre`, `cloturerPosition` de `Mt5Gateway` ; «complet» `estValide` de `CopyMandate`, `verifier` de `RiskLimit`, `calculer` de `Commission`.
+- Les messages envoyés aux objets sont les méthodes du [diagramme de classes](10-classes.md) : `activate`, `replicate`, `stop`, `stopBySystem` de `CopySubscription` ; `start`, `computeSignal`, `log`, `stop`, `stopBySystem` de `BotInstance` ; `placeOrder`, `closePosition` de `TradingAccount` ; `send` de `Notification` ; `sendOrder`, `closePosition` de `Mt5Gateway` ; «complet» `isValid` de `CopyMandate`, `check` de `RiskLimit`, `compute` de `Commission`.
 - Le copy trading et les bots n'exécutent rien eux-mêmes : ils passent des ordres sur le compte, qui les envoie au pont avec les mêmes contrôles qu'un client (BOT-03, DEV-TRD-01). Chaque ordre porte une clé d'idempotence (DEV-TRD-02).
 - Blanc «complet» : KYC, adéquation et mandat (CPY-07), contrôle de risque (DEV-RSK-01) et commission versée chaque mois (CPY-04). En V1 démo, la commission est calculée et affichée, jamais versée (CPY-06).
 - Les états sont ceux du [diagramme d'états-transitions](08-etats-transitions.md) ; leur valeur dans l'API est entre parenthèses (`configured`, `active`, `restarting`, `stopped_by_system`, `stopped`).
@@ -40,9 +40,9 @@ sequenceDiagram
   else jeton et rôle valides
     API->>Svc: créer la copie
     Svc->>S: «create» (Configurée)
-    Svc->>S: activer()
+    Svc->>S: activate()
     rect rgb(255, 255, 255)
-      S->>M: estValide()
+      S->>M: isValid()
       M-->>S: KYC, adéquation et mandat vérifiés (compte réel)
     end
     alt paramètres ou dossier non conformes
@@ -65,33 +65,33 @@ sequenceDiagram
   GW-)RS: publier deal.opened
   RS-)Svc: deal.opened
   loop pour chaque copie active de ce fournisseur
-    Svc->>S: repliquer(deal)
+    Svc->>S: replicate(deal)
     S->>S: calculer le volume (mode, capital, SL/TP, perte max)
     rect rgb(255, 255, 255)
-      S->>RL: verifier(ordre)
+      S->>RL: check(order)
       RL-->>S: autorisé ou bloqué (DEV-RSK-01)
     end
     break perte maximale atteinte ou compte bloqué
-      S->>S: arreterParSysteme(motif)
+      S->>S: stopBySystem(reason)
       opt clôturer les positions copiées
-        S->>CC: cloturerPosition(ticket, volume)
-        CC->>GW: cloturerPosition(login, ticket, volume)
+        S->>CC: closePosition(ticket, volume)
+        CC->>GW: closePosition(login, ticket, volume)
         GW->>MT5: clôture
       end
-      Svc->>N: envoyer()
+      Svc->>N: send()
       N-->>Web: notification (WebSocket et e-mail)
       Web-->>T: copie arrêtée par le système (stopped_by_system)
     end
-    S->>CC: passerOrdre(ordre copié, cléIdempotence)
-    CC->>GW: envoyerOrdre(login, ordre, cléIdempotence)
+    S->>CC: placeOrder(copied order, idempotencyKey)
+    CC->>GW: sendOrder(login, order, idempotencyKey)
     GW->>MT5: requête de trade
     alt ordre accepté
       MT5-->>GW: ticket de la position copiée
-      GW-->>CC: ResultatOrdre (exécuté)
+      GW-->>CC: OrderResult (exécuté)
       CC-->>S: deal copié
     else ordre refusé (marge insuffisante, marché fermé)
       MT5-->>GW: code de refus
-      GW-->>CC: ResultatOrdre (refusé)
+      GW-->>CC: OrderResult (refusé)
       CC-->>S: refus, la copie continue (DEV-CPY-02)
     end
     S-->>Svc: CopyExecution (ticket source, ticket copié, volume, latence, statut, clé)
@@ -104,7 +104,7 @@ sequenceDiagram
     T->>Web: arrêter, avec ou sans clôture des positions
     Web->>API: DELETE /api/v1/copy-subscriptions/{id}?closePositions=
     API->>Svc: arrêter
-    Svc->>S: arreter(cloturer)
+    Svc->>S: stop(closePositions)
     S-->>Svc: Arrêtée (stopped)
     Svc-->>API: 200 OK
   end
@@ -112,7 +112,7 @@ sequenceDiagram
   rect rgb(255, 255, 255)
     Note over Svc,DB: «complet» Clôture mensuelle des commissions (CPY-04)
     Svc->>DB: lire AccountStats et la dernière commission (high-water mark)
-    Svc->>CM: calculer()
+    Svc->>CM: compute()
     CM-->>Svc: commission due au-dessus du plus haut déjà commissionné
     Svc->>DB: enregistrer la Commission et la Transaction qui la verse
   end
@@ -152,7 +152,7 @@ sequenceDiagram
       API-->>Web: 422 (application/problem+json)
       Web-->>T: corriger les paramètres
     else paramètres valides
-      Svc->>B: demarrer()
+      Svc->>B: start()
       B-->>Svc: Active (active)
       Svc->>DB: enregistrer le bot, compte piloté par un bot
       Svc-->>API: 201 Created
@@ -165,26 +165,26 @@ sequenceDiagram
   loop tant que le bot est actif
     MT5-->>GW: nouveau prix (PriceBar)
     GW-)Svc: prix (Redis Streams)
-    Svc->>B: calculerSignal(prix)
+    Svc->>B: computeSignal(price)
     B-->>Svc: signal (achat, vente ou rien)
     opt un signal est émis
       rect rgb(255, 255, 255)
-        B->>RL: verifier(ordre)
+        B->>RL: check(order)
         RL-->>B: autorisé ou bloqué (DEV-RSK-01)
       end
       break perte maximale journalière atteinte (BOT-02) ou compte bloqué
-        B->>B: arreterParSysteme(motif)
-        Svc->>N: envoyer()
+        B->>B: stopBySystem(reason)
+        Svc->>N: send()
         N-->>Web: notification (WebSocket et e-mail)
         Web-->>T: bot arrêté par le système (stopped_by_system)
       end
-      B->>C: passerOrdre(ordre du bot, cléIdempotence)
-      C->>GW: envoyerOrdre(login, ordre, cléIdempotence)
+      B->>C: placeOrder(bot order, idempotencyKey)
+      C->>GW: sendOrder(login, order, idempotencyKey)
       GW->>MT5: requête de trade
       MT5-->>GW: exécuté ou refusé
-      GW-->>C: ResultatOrdre
+      GW-->>C: OrderResult
       C-->>B: deal ou refus
-      B->>B: journaliser(signal, ordre, résultat)
+      B->>B: log(signal, order, result)
       Svc->>DB: enregistrer Deal, BotLog et AccountSnapshot
       Svc-->>Web: canal bot:{instanceId} (WebSocket)
     end
@@ -195,8 +195,8 @@ sequenceDiagram
     alt relance réussie
       B-->>Svc: Active (active)
     else 3 plantages en 10 minutes
-      Svc->>B: arreterParSysteme("plantages répétés")
-      Svc->>N: envoyer()
+      Svc->>B: stopBySystem("plantages répétés")
+      Svc->>N: send()
     end
   end
 
@@ -204,7 +204,7 @@ sequenceDiagram
     T->>Web: arrêter le bot
     Web->>API: POST /api/v1/bot-instances/{id}/stop
     API->>Svc: arrêter
-    Svc->>B: arreter()
+    Svc->>B: stop(closePositions)
     B-->>Svc: Arrêtée (stopped)
     Svc-->>API: 200 OK
   end

@@ -5,7 +5,7 @@
 | Projet | Projet d'étude B3 Développeur Web — Sup de Vinci Nantes (2026-2027) |
 | Produit | Plateforme de trading construite sur MetaTrader 5 : copy trading, analyse de compte, bots de trading |
 | Document | Dossier technique d'architecture et de conception (DTAC) |
-| Version | 0.5 — brouillon soumis à validation (pull request) |
+| Version | 0.6 — brouillon soumis à validation (pull request) |
 | Date | 11/12/2026 |
 | Rédaction | Sulayman Canteau (Product Owner) |
 | Équipe DEV | Sulayman Canteau, Lucas Molendi, Primaël Adjovi, Esther Kodo, Paul Desplanques |
@@ -19,8 +19,9 @@
 | 0.1 | 11/12/2026 | Sulayman Canteau | Première rédaction : architecture, composants, cas détaillés, séquences S1 à S6, sécurité, supervision |
 | 0.2 | 11/12/2026 | Sulayman Canteau, Paul Desplanques | Contrat d'API OpenAPI 1.1.0 et diagramme de déploiement de Paul ; séquences renumérotées de 13 à 16 |
 | 0.3 | 11/12/2026 | Sulayman Canteau, Lucas Molendi | Plan en 9 parties ; glossaire, exigences, contraintes, écrans, C4, MCD, dictionnaire de données, script SQL, choix technologiques, matrice des droits, RGPD, OWASP, cahier de recette, conventions, installation ; matrice des risques de Lucas |
-| 0.4 | 11/12/2026 | Sulayman Canteau, Lucas Molendi | Fusion des corrections de Lucas : séquences S3 et S4 (401/403, 422, contrôle de risque, redémarrage, commission mensuelle), diagramme de classes (clés d'idempotence, SL/TP en %, `RoleCompte`) ; script SQL et dictionnaire alignés |
+| 0.4 | 11/12/2026 | Sulayman Canteau, Lucas Molendi | Fusion des corrections de Lucas : séquences S3 et S4 (401/403, 422, contrôle de risque, redémarrage, commission mensuelle), diagramme de classes (clés d'idempotence, SL/TP en %, `AccountRole`) ; script SQL et dictionnaire alignés |
 | 0.5 | 11/12/2026 | Sulayman Canteau, Primaël Adjovi, Esther Kodo | Cas détaillés : fiches d'Esther (S'inscrire, Publier son profil de fournisseur, Suspendre) et de Primaël (Analyser l'état de ses comptes) relues et intégrées ; fiches « Se connecter » et « Passer et gérer des ordres » proposées |
+| 0.6 | 11/12/2026 | Sulayman Canteau, Lucas Molendi | Relecture de Lucas : nommage en anglais partout (classes, séquences, MCD, MLD, SQL), `name` et `status` des comptes, historique des mandats (0..*, un seul actif), idempotence et SL/TP dans le MLD, lien commission–transaction, types PostgreSQL dans le MLD, `stop` / `stopBySystem` uniformisés, double validation d'un retrait détaillée, `modifyPosition` renvoie `OrderResult` ; OpenAPI 1.1.1 de Paul |
 
 ## Suivi des contributions
 
@@ -29,9 +30,9 @@ Ce dossier est rédigé pendant que l'équipe termine ses parties. Les parties e
 | Partie | Responsable | État |
 | --- | --- | --- |
 | [3.2 Cas d'utilisation détaillés](#32-cas-dutilisation-détaillés) | Primaël Adjovi, Esther Kodo | Intégré : 4 fiches relues ; « Se connecter » et « Passer et gérer des ordres » à relire |
-| [3.3 Diagrammes de séquence](#33-diagrammes-de-séquence) | Lucas Molendi | S3, S4 et classes intégrés ; relecture de S1, S2, S5, S6 en attente |
+| [3.3 Diagrammes de séquence](#33-diagrammes-de-séquence) | Lucas Molendi | Relus par Lucas ; ses corrections sont intégrées (v0.6) |
 | [3.5 Écrans et maquettes](#35-écrans-et-maquettes) | À attribuer | En attente : liste des écrans et navigation en place, maquettes à produire |
-| [4.5 API REST et temps réel](#45-api-rest-et-temps-réel) | Paul Desplanques | Intégré (OpenAPI 1.1.0) |
+| [4.5 API REST et temps réel](#45-api-rest-et-temps-réel) | Paul Desplanques | Intégré (OpenAPI 1.1.1) |
 | [5.1 Diagramme de déploiement](#51-diagramme-de-déploiement) | Paul Desplanques | Intégré |
 | [8.1 Matrice des risques du projet](#81-matrice-des-risques-du-projet) | Lucas Molendi | Intégré ; reformulation à valider par Lucas |
 | Toutes les autres parties | Sulayman Canteau | Rédigé, à relire par l'équipe |
@@ -261,7 +262,7 @@ Six fiches décrivent les cas principaux, au même format : acteurs, préconditi
 - Le compte utilisateur est créé dans Keycloak.
 - L'adresse e-mail est confirmée.
 - L'utilisateur peut poursuivre vers la connexion à la plateforme.
-- L'utilisateur est créé dans la base de la plateforme à sa première connexion (`User.creerDepuisJeton`).
+- L'utilisateur est créé dans la base de la plateforme à sa première connexion (`User.createFromToken`).
 
 **Règles métier**
 
@@ -296,7 +297,7 @@ Six fiches décrivent les cas principaux, au même format : acteurs, préconditi
 | 5 | Utilisateur | Scanne le QR code et saisit le code TOTP affiché. |
 | 6 | Keycloak | Vérifie le code et renvoie un code d'autorisation à la plateforme. |
 | 7 | Système | Échange ce code contre un jeton d'accès et un jeton de rafraîchissement. |
-| 8 | Système | À la première connexion, crée l'utilisateur dans sa base (`User.creerDepuisJeton`). |
+| 8 | Système | À la première connexion, crée l'utilisateur dans sa base (`User.createFromToken`). |
 | 9 | Système | Affiche « Mes comptes ». |
 
 **Scénarios alternatifs (écarts)**
@@ -399,7 +400,7 @@ Six fiches décrivent les cas principaux, au même format : acteurs, préconditi
 | 3 | Trader | Remplit le ticket d'ordre : type (marché, limite ou stop), sens, volume, et éventuellement Stop Loss et Take Profit (TRD-01). |
 | 4 | Trader | Valide l'ordre. |
 | 5 | Système | Envoie l'ordre avec une clé d'idempotence ; la passerelle vérifie le jeton et la limite de débit. |
-| 6 | Système | Vérifie que le compte appartient au trader et que la marge est suffisante, puis transmet l'ordre au pont MT5 (`TradingAccount.passerOrdre`). |
+| 6 | Système | Vérifie que le compte appartient au trader et que la marge est suffisante, puis transmet l'ordre au pont MT5 (`TradingAccount.placeOrder`). |
 | 7 | Serveur MT5 | Exécute l'ordre. |
 | 8 | Système | Affiche la position et envoie la notification « ordre exécuté » (NOT-01). |
 | 9 | Système | Recalcule à chaque tick la marge utilisée, la marge libre, le niveau de marge et le P&L, et les pousse à l'écran (TRD-03). |
@@ -464,7 +465,7 @@ Six fiches décrivent les cas principaux, au même format : acteurs, préconditi
 | 8 | Système | Calcule les statistiques du compte avec les mêmes règles que l'analyse de compte. |
 | 9 | Système | Prépare le profil public : performances, drawdown maximal, ancienneté et nombre de copieurs. |
 | 10 | Fournisseur | Confirme la publication de son profil. |
-| 11 | Système | Rend le profil visible dans le catalogue des fournisseurs (`ProviderProfile.publier`). |
+| 11 | Système | Rend le profil visible dans le catalogue des fournisseurs (`ProviderProfile.publish`). |
 | 12 | Système | Confirme au fournisseur que son profil a été publié. |
 
 **Scénarios alternatifs (écarts)**
@@ -479,7 +480,7 @@ Six fiches décrivent les cas principaux, au même format : acteurs, préconditi
 | 9a | Le compte est piloté par un bot | Le profil porte un badge « bot » (BOT-05). |
 | 9b | «complet» Compte réel | Le fournisseur définit son taux de commission (CPY-04). |
 | 10a | Le fournisseur annule la publication | Le système abandonne l'opération et conserve le profil non publié. |
-| 13 | Le fournisseur masque ou retire son profil | Le profil disparaît du catalogue (`ProviderProfile.retirer`), toutes les copies en cours s'arrêtent et les copieurs sont notifiés (NOT-01). |
+| 13 | Le fournisseur masque ou retire son profil | Le profil disparaît du catalogue (`ProviderProfile.withdraw`), toutes les copies en cours s'arrêtent et les copieurs sont notifiés (NOT-01). |
 
 **Postconditions**
 
@@ -526,7 +527,7 @@ Six fiches décrivent les cas principaux, au même format : acteurs, préconditi
 | 7 | Administrateur | Saisit le motif de la suspension. |
 | 8 | Administrateur | Confirme la suspension. |
 | 9 | Système | Exécute la suspension selon la cible : un utilisateur → chacun de ses comptes est suspendu, le trading est désactivé sur MT5, ses copies et ses bots passent à « Arrêtée par le système » ; une copie ou un bot → passe à « Arrêtée par le système ». |
-| 10 | Système | Enregistre l'action dans le journal d'audit (`AuditLog.tracer`). |
+| 10 | Système | Enregistre l'action dans le journal d'audit (`AuditLog.record`). |
 | 11 | Système | Notifie le trader par e-mail et dans l'application (NOT-01). |
 | 12 | Système | Confirme à l'administrateur que la suspension a été effectuée. |
 
@@ -565,29 +566,26 @@ Six fiches décrivent les cas principaux, au même format : acteurs, préconditi
 
 ### 3.3 Diagrammes de séquence
 
-> [!NOTE]
-> **En attente — Lucas Molendi.** Les corrections de Lucas sur S3, S4 et le diagramme de classes sont intégrées (fichier 09). Il reste à relire S1, S2, S5 et S6 (fichiers 13 à 16).
-
 Les six scénarios de référence du cahier des charges sont décrits en Mermaid. **Chaque message envoyé à un objet est une méthode du [diagramme de classes](diagrammes/10-classes.md)** : les participants `utilisateur : User`, `compte : TradingAccount`, `copie : CopySubscription`… sont des instances de ces classes, et `«interface» Mt5Gateway` est le pont MT5.
 
 | Scénario | Diagramme | Méthodes du diagramme de classes utilisées |
 | --- | --- | --- |
-| S1 — Inscription et première connexion avec TOTP | [13-sequence-s1-inscription.md](diagrammes/13-sequence-s1-inscription.md) | `User.creerDepuisJeton`, `User.ouvrirCompte`, `Mt5Gateway.creerCompte` |
-| S2 — Passer un ordre et suivre la position | [14-sequence-s2-ordre.md](diagrammes/14-sequence-s2-ordre.md) | `TradingAccount.passerOrdre`, `modifierPosition`, `cloturerPosition` ; `RiskLimit.verifier` «complet» ; `Notification.envoyer` ; `AccountStats.calculer` ; `Mt5Gateway.envoyerOrdre`, `modifierPosition`, `cloturerPosition`, `lireCompte` |
-| S3 — Activer une copie et répliquer un ordre | [09-sequence.md](diagrammes/09-sequence.md) | `CopySubscription.activer`, `repliquer`, `arreter`, `arreterParSysteme` ; `TradingAccount.passerOrdre`, `cloturerPosition` ; `Notification.envoyer` ; `CopyMandate.estValide`, `RiskLimit.verifier` et `Commission.calculer` «complet» ; `Mt5Gateway.envoyerOrdre`, `cloturerPosition` |
-| S4 — Bot : signal, ordre et arrêt sur perte max | [09-sequence.md](diagrammes/09-sequence.md) | `BotInstance.demarrer`, `calculerSignal`, `journaliser`, `arreter`, `arreterParSysteme` ; `TradingAccount.passerOrdre` ; `Notification.envoyer` ; `RiskLimit.verifier` «complet» ; `Mt5Gateway.envoyerOrdre` |
-| S5 — Suspension par un administrateur | [15-sequence-s5-suspension.md](diagrammes/15-sequence-s5-suspension.md) | `User.suspendre`, `leverSuspension` ; `TradingAccount.suspendre`, `leverSuspension`, `cloturerPosition` ; `CopySubscription.arreterParSysteme` ; `BotInstance.arreterParSysteme` ; `AuditLog.tracer` ; `Notification.envoyer` ; `Mt5Gateway.desactiverTrading`, `reactiverTrading`, `cloturerPosition` |
-| S6 — Dépôt et retrait «complet» | [16-sequence-s6-depot-retrait.md](diagrammes/16-sequence-s6-depot-retrait.md) | `TradingAccount.deposer`, `demanderRetrait` ; `PaymentMethod.verifier` ; `Transaction.confirmer`, `valider` ; `AuditLog.tracer` ; `Mt5Gateway.crediter`, `debiter`, `lireCompte` |
+| S1 — Inscription et première connexion avec TOTP | [13-sequence-s1-inscription.md](diagrammes/13-sequence-s1-inscription.md) | `User.createFromToken`, `User.openAccount`, `Mt5Gateway.createAccount` |
+| S2 — Passer un ordre et suivre la position | [14-sequence-s2-ordre.md](diagrammes/14-sequence-s2-ordre.md) | `TradingAccount.placeOrder`, `modifyPosition`, `closePosition` ; `RiskLimit.check` «complet» ; `Notification.send` ; `AccountStats.compute` ; `Mt5Gateway.sendOrder`, `modifyPosition`, `closePosition`, `readAccount` |
+| S3 — Activer une copie et répliquer un ordre | [09-sequence.md](diagrammes/09-sequence.md) | `CopySubscription.activate`, `replicate`, `stop`, `stopBySystem` ; `TradingAccount.placeOrder`, `closePosition` ; `Notification.send` ; `CopyMandate.isValid`, `RiskLimit.check` et `Commission.compute` «complet» ; `Mt5Gateway.sendOrder`, `closePosition` |
+| S4 — Bot : signal, ordre et arrêt sur perte max | [09-sequence.md](diagrammes/09-sequence.md) | `BotInstance.start`, `computeSignal`, `log`, `stop`, `stopBySystem` ; `TradingAccount.placeOrder` ; `Notification.send` ; `RiskLimit.check` «complet» ; `Mt5Gateway.sendOrder` |
+| S5 — Suspension par un administrateur | [15-sequence-s5-suspension.md](diagrammes/15-sequence-s5-suspension.md) | `User.suspend`, `liftSuspension` ; `TradingAccount.suspend`, `liftSuspension`, `closePosition` ; `CopySubscription.stopBySystem` ; `BotInstance.stopBySystem` ; `AuditLog.record` ; `Notification.send` ; `Mt5Gateway.disableTrading`, `enableTrading`, `closePosition` |
+| S6 — Dépôt et retrait «complet» | [16-sequence-s6-depot-retrait.md](diagrammes/16-sequence-s6-depot-retrait.md) | `TradingAccount.deposit`, `requestWithdrawal` ; `PaymentMethod.verify` ; `Transaction.confirm`, `approve` ; `AuditLog.record` ; `Mt5Gateway.credit`, `debit`, `readAccount` |
 
 Méthodes du diagramme de classes qui n'interviennent dans aucun des six scénarios de référence, et le cas où elles servent :
 
 | Méthode | Cas où elle sert |
 | --- | --- |
 | `TradingAccount.getStats` | Analyser l'état de ses comptes (3.2.3) |
-| `TradingAccount.reinitialiser` | Réinitialiser un compte démo (CPT-01) |
-| `User.supprimer` | Supprimer son compte (DEV-AUTH-03) |
-| `ProviderProfile.publier`, `retirer` | Publier ou retirer son profil de fournisseur (3.2.5) |
-| `CopyMandate.revoquer` | «complet» Révoquer le mandat de copie (CPY-07) |
+| `TradingAccount.reset` | Réinitialiser un compte démo (CPT-01) |
+| `User.delete` | Supprimer son compte (DEV-AUTH-03) |
+| `ProviderProfile.publish`, `withdraw` | Publier ou retirer son profil de fournisseur (3.2.5) |
+| `CopyMandate.revoke` | «complet» Révoquer le mandat actif avant d'en signer un nouveau ; l'historique des mandats est conservé (CPY-07) |
 
 ### 3.4 Activités et cycle de vie d'une copie ou d'un bot
 
@@ -779,7 +777,7 @@ Les ports 3001 à 3005 suivent l'ordre des services ci-dessus : c'est une propos
 
 | Implémentation | Usage |
 | --- | --- |
-| `FauxMt5Gateway` | Tests unitaires et d'intégration, en mémoire |
+| `FakeMt5Gateway` | Tests unitaires et d'intégration, en mémoire |
 | `MetaApiGateway` | Développement, en attendant le serveur MT5 (2 comptes démo gratuits) |
 | `ManagerApiGateway` | Recette, démo et production, sur le serveur MT5 de l'équipe SRC |
 
@@ -797,7 +795,7 @@ Les ports 3001 à 3005 suivent l'ordre des services ci-dessus : c'est une propos
 | Pont MT5 → Redis Streams → services | Redis Streams | `deal.opened` et suivants, prix, événements de suspension |
 | Services → PostgreSQL / Redis | Protocoles natifs | Données, cache, verrous |
 
-Le contrat détaillé de l'API (routes, paramètres, schémas, codes de réponse) est le fichier [api/openapi.yaml](api/openapi.yaml) (OpenAPI 3.1, version 1.1.0). **Il fait foi pour les noms de routes** : il précise le tableau de routes du cahier des charges. Le résumé est en [4.5](#45-api-rest-et-temps-réel).
+Le contrat détaillé de l'API (routes, paramètres, schémas, codes de réponse) est le fichier [api/openapi.yaml](api/openapi.yaml) (OpenAPI 3.1, version 1.1.1). **Il fait foi pour les noms de routes** : il précise le tableau de routes du cahier des charges. Le résumé est en [4.5](#45-api-rest-et-temps-réel).
 
 Règles d'échange communes :
 
@@ -811,7 +809,7 @@ Parcours d'un ordre copié (S3) : le fournisseur ouvre une position → MT5 la n
 
 ### 4.5 API REST et temps réel
 
-Contrat réalisé par Paul Desplanques : [api/openapi.yaml](api/openapi.yaml), OpenAPI 3.1, version 1.1.0, lisible dans Swagger UI ou Redoc. Toutes les routes sont préfixées par `/api/v1` et passent par trading-gateway. Chaque requête porte le jeton Keycloak ; les routes `/admin` exigent le rôle `admin`.
+Contrat réalisé par Paul Desplanques : [api/openapi.yaml](api/openapi.yaml), OpenAPI 3.1, version 1.1.1, lisible dans Swagger UI ou Redoc. Toutes les routes sont préfixées par `/api/v1` et passent par trading-gateway. Chaque requête porte le jeton Keycloak ; les routes `/admin` exigent le rôle `admin`.
 
 | Groupe | Routes principales | Service | Exigences |
 | --- | --- | --- | --- |
@@ -831,7 +829,7 @@ Points du contrat repris par les séquences :
 - **États d'une copie ou d'un bot** (`RunStatus`) : `configured`, `active`, `restarting`, `stopped_by_system`, `stopped`, comme le diagramme d'états-transitions. Il n'y a pas d'état « en pause ».
 - **Création d'un compte démo** : solde initial fixe de 10 000 € et levier du groupe MT5 ; le client ne choisit ni l'un ni l'autre.
 - **Ordres** : un seul point d'entrée, `POST .../orders`, dont le corps varie selon le type (`market`, `limit`, `stop`) ; un refus renvoie son code métier dans `rejectCode`.
-- **Erreurs** : `application/problem+json` avec le champ `code` (section 4.4).
+- **Erreurs** : `application/problem+json` avec le champ `code` (section 4.4). Depuis la version 1.1.1, les routes renvoient aussi `429` (limite de débit dépassée) et `502` quand le serveur MT5 est injoignable (code `MT5_UNAVAILABLE`).
 - **Temps réel** : OpenAPI ne décrit pas les WebSocket ; le canal `wss://<domaine>/ws/v1` est documenté dans le fichier sous `GET /ws/v1` (connexion avec le même jeton, abonnement aux canaux de la section 4.4, messages JSON).
 - **Serveurs** : développement sur `http://localhost:3000/api/v1` ; les domaines de recette et de démo restent à fixer par l'équipe SRC.
 
@@ -839,7 +837,9 @@ Toute modification du contrat passe par une pull request sur `api/openapi.yaml`,
 
 ### 4.6 Modèle objet
 
-Le [diagramme de classes](diagrammes/10-classes.md) décrit le modèle métier : `User`, `TradingAccount`, `ProviderProfile`, `CopySubscription`, `BotInstance`, `Notification`, `AuditLog`… avec leurs attributs et leurs **méthodes**, que les diagrammes de séquence appellent (section 3.3). L'interface `Mt5Gateway` et ses trois implémentations (`FauxMt5Gateway`, `MetaApiGateway`, `ManagerApiGateway`) y sont représentées par une relation de réalisation.
+Le [diagramme de classes](diagrammes/10-classes.md) décrit le modèle métier : `User`, `TradingAccount`, `ProviderProfile`, `CopySubscription`, `BotInstance`, `Notification`, `AuditLog`… avec leurs attributs et leurs **méthodes**, que les diagrammes de séquence appellent (section 3.3). L'interface `Mt5Gateway` et ses trois implémentations (`FakeMt5Gateway`, `MetaApiGateway`, `ManagerApiGateway`) y sont représentées par une relation de réalisation.
+
+**Nommage** : classes, attributs et méthodes sont en anglais, comme l'OpenAPI et le code ; les attributs reprennent les noms de l'OpenAPI quand ils existent. Le diagramme fixe aussi quatre règles : `stop(closePositions)` pour un arrêt par le trader et `stopBySystem(reason)` pour tout arrêt automatique, sur les copies comme sur les bots ; `modifyPosition` renvoie un `OrderResult` ; une copie garde l'historique de ses mandats, avec un seul mandat actif ; un retrait au-delà du seuil est validé par deux responsables différents (`Transaction.approve`, appelée deux fois).
 
 ### 4.7 Modèle de données
 
@@ -858,7 +858,9 @@ Règles de données :
 - Migrations versionnées dans le dépôt, appliquées automatiquement au déploiement (ORM à choisir : voir les [points ouverts](#82-points-ouverts)).
 - `audit_log` : ajout seul, un trigger refuse toute modification ; conservé 30 jours en démo, 5 ans en produit complet (DEV-REG-02).
 - Identifiants MT5 : seul le login est stocké ; les mots de passe trader et investisseur sont affichés une seule fois (DEV-CPT-01).
-- Idempotence en base : une réplication est unique par copie et par ticket source (`copy_executions`).
+- Idempotence en base : une réplication est unique par copie et par ticket source (`copy_executions`) ; les ordres, réplications et journaux de bot portent leur `idempotency_key`.
+- Nommage : tables et colonnes en anglais et en `snake_case`, comme l'OpenAPI ; les mots réservés SQL sont évités (`mt5_group`, `order_data`).
+- «complet» Un seul mandat de copie actif à la fois (index unique partiel sur `copy_mandates`) ; deux responsables différents pour valider un retrait (`transactions.first_approver_id` et `second_approver_id`) ; une commission versée est reliée à sa transaction (`commissions.transaction_id`).
 
 ### 4.8 Choix technologiques
 
@@ -1056,7 +1058,7 @@ Vérification : scan OWASP ZAP sur la recette, test d'intrusion par l'équipe SR
 | Niveau | Outil | Cible |
 | --- | --- | --- |
 | Unitaires | Vitest (TypeScript), xUnit (C#) | 70 % de couverture sur les calculs : marge, statistiques, volumes de copie, règles des bots |
-| Intégration | Testcontainers (PostgreSQL, Redis) + `FauxMt5Gateway` | Chaque route de l'API, cas nominal et erreurs |
+| Intégration | Testcontainers (PostgreSQL, Redis) + `FakeMt5Gateway` | Chaque route de l'API, cas nominal et erreurs |
 | Contrat | Validation du schéma OpenAPI en CI | Aucune rupture non versionnée |
 | Bout en bout | Playwright | Inscription + TOTP, ordre, copie, bot |
 | Charge | k6 | Scénario des exigences non fonctionnelles |
@@ -1072,7 +1074,7 @@ Les critères d'acceptation de la V1 deviennent les cas de recette. Ils sont ex�
 | --- | --- | --- | --- | --- | --- |
 | R01 | Un visiteur s'inscrit en HTTPS, active le TOTP, crée un compte démo et passe un ordre sur XAUUSD (S1, S2) | Compte à 10 000 €, ordre exécuté, position affichée | Test Playwright + démonstration | DEV + SRC | À exécuter |
 | R02 | Le prix et le P&L évoluent sans recharger la page | Mise à jour en moins de 1 s | Métrique `price_push_lag_seconds` | DEV | À exécuter |
-| R03 | Un compte copieur réplique l'ouverture et la clôture d'une position du fournisseur (S3) | Réplication en moins de 1 s | `copy_executions.latence_ms` | DEV | À exécuter |
+| R03 | Un compte copieur réplique l'ouverture et la clôture d'une position du fournisseur (S3) | Réplication en moins de 1 s | `copy_executions.latency_ms` | DEV | À exécuter |
 | R04 | La page d'analyse affiche courbe d'équité, drawdown maximal, taux de réussite et profit factor | Valeurs justes sur un jeu de trades connu | Tests unitaires sur le jeu de référence | DEV | À exécuter |
 | R05 | Un bot passe des ordres et s'arrête seul à sa perte maximale journalière (S4) | État « Arrêtée par le système », journal à jour | Test bout en bout + journal du bot | DEV | À exécuter |
 | R06 | 50 utilisateurs, 10 bots et 20 copies tournent ensemble | Aucune erreur, cibles de performance tenues | Rapport k6 | DEV + SRC | À exécuter |
@@ -1087,7 +1089,7 @@ Les critères d'acceptation de la V1 deviennent les cas de recette. Ils sont ex�
 
 - **TypeScript en mode strict** partout ; ESLint + Prettier, vérifiés en CI ; `dotnet format` pour le pont.
 - **Nommage** : classes en `PascalCase`, variables et fonctions en `camelCase`, fichiers en `kebab-case`, tables et colonnes en `snake_case`, routes REST en `kebab-case` au pluriel (`/copy-subscriptions`).
-- **Langue** : documentation en français ; la langue du code reste à fixer (voir les [points ouverts](#82-points-ouverts)), l'OpenAPI étant en anglais.
+- **Langue** : documentation en français ; code, diagrammes de conception (classes, séquences, MCD, MLD), base de données et API en anglais (décision du 11/12/2026).
 - **Structure d'un service NestJS** : un module par domaine, avec contrôleur, service, dépôt et DTO ; aucune règle métier dans les contrôleurs.
 - **Types partagés** (événements, DTO communs) dans `packages/shared`, jamais copiés d'un service à l'autre.
 - **Configuration** uniquement par variables d'environnement, documentées dans `.env.example` sans valeur.
@@ -1165,8 +1167,8 @@ Criticité = probabilité × impact : **Élevée** à traiter en priorité, **Mo
 | 6 | Exécution des bots : service maison (choix de ce dossier) ou Expert Advisors | Équipe SRC | Hébergement des terminaux MT5 |
 | 7 | «complet» Seuil de validation des retraits, prestataires KYC et paiement | Équipe produit | S6, service Conformité et paiements |
 | 8 | Un seul hôte applicatif : si la VM s'arrête, les 2 instances de chaque service tombent ensemble | Équipe SRC | Un deuxième hôte applicatif est nécessaire pour réussir le test de panne des critères d'acceptation |
-| 9 | Colonnes `nom` et `statut` des comptes de trading, présentes dans l'OpenAPI mais pas dans le MLD ni le diagramme de classes (qui a un booléen `suspendu`) | Équipe DEV | Mettre à jour le MLD et le diagramme de classes ; le script SQL les contient déjà |
-| 10 | Langue du code : noms français du diagramme de classes ou anglais de l'OpenAPI | Équipe DEV | Conventions de code, cohérence entre diagrammes et code |
+| 9 | ~~Colonnes nom et statut des comptes de trading, présentes dans l'OpenAPI mais pas dans le MLD ni le diagramme de classes~~ **Tranché le 11/12/2026** : `name` et `status` ajoutés au diagramme de classes, au MLD et au SQL | Équipe DEV | — |
+| 10 | ~~Langue du code~~ **Tranché le 11/12/2026** : tout en anglais (classes, séquences, MCD, MLD, SQL, code), documentation en français | Équipe DEV | — |
 | 11 | Navigateurs pris en charge (proposition : deux dernières versions de Chrome, Edge, Firefox, Safari) | Équipe DEV, Product Owner | Tests Playwright, recette |
 | 12 | Outil et responsable des maquettes | Équipe DEV | Section 3.5 |
 

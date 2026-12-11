@@ -1,8 +1,6 @@
 # Dictionnaire de données — Plateforme de trading
 
-Une ligne par colonne des 21 tables du [MLD](../diagrammes/11-mld.md). Les types et contraintes sont ceux du script [schema.sql](schema.sql) (PostgreSQL 16). PK : clé primaire ; FK : clé étrangère ; UQ : valeur unique ; NN : obligatoire.
-
-Écarts avec le MLD, à reporter dans le MLD après accord de l'équipe : `trading_accounts.nom` et `trading_accounts.statut` sont ajoutés pour suivre l'OpenAPI (`name`, `status`) ; `statut` remplace l'attribut `suspendu` du diagramme de classes.
+Une ligne par colonne des 21 tables (167 colonnes) du [MLD](../diagrammes/11-mld.md). Types et contraintes : ceux du script [schema.sql](schema.sql) (PostgreSQL 16), dont ce dictionnaire est tiré. Noms en anglais et `snake_case`, descriptions en français. PK : clé primaire ; FK : clé étrangère ; UQ : valeur unique ; NN : obligatoire.
 
 ## `users`
 
@@ -13,8 +11,8 @@ Utilisateur de la plateforme. L'identité (mot de passe, TOTP) est chez Keycloak
 | `id` | UUID | PK | Identifiant interne |
 | `keycloak_id` | VARCHAR(64) | NN<br>UQ | Identifiant (sub) du compte Keycloak |
 | `email` | VARCHAR(255) | NN<br>UQ | Adresse e-mail, seule donnée personnelle collectée en V1 |
-| `statut` | VARCHAR(20) | NN<br>défaut 'actif'<br>valeurs : actif, suspendu, supprime | actif, suspendu par un administrateur ou supprimé |
-| `statut_kyc` | VARCHAR(20) | NN<br>défaut 'non_requis'<br>valeurs : non_requis, en_attente, valide, refuse | «complet» État de la vérification d'identité ; non_requis en V1 |
+| `status` | VARCHAR(20) | NN<br>défaut 'active'<br>valeurs : active, suspended, deleted | Actif, suspendu par un administrateur ou supprimé |
+| `kyc_status` | VARCHAR(20) | NN<br>défaut 'not_required'<br>valeurs : not_required, pending, approved, rejected | «complet» État de la vérification d'identité ; not_required en V1 |
 | `created_at` | TIMESTAMPTZ | NN<br>défaut now() | Date de première connexion |
 
 ## `trading_accounts`
@@ -25,14 +23,14 @@ Compte de trading MetaTrader 5 rattaché à un utilisateur (5 au maximum en dém
 | --- | --- | --- | --- |
 | `id` | UUID | PK | Identifiant interne |
 | `mt5_login` | BIGINT | NN<br>UQ | Numéro de compte MT5 (le mot de passe n'est jamais stocké) |
-| `type` | VARCHAR(10) | NN<br>défaut 'demo'<br>valeurs : demo, reel | demo en V1, reel «complet» |
-| `groupe` | VARCHAR(64) | NN | Groupe MT5, qui fixe le levier (30:1 forex, 20:1 or) |
-| `devise` | CHAR(3) | NN<br>défaut 'EUR' | Devise du compte |
-| `solde_initial` | NUMERIC(18,2) | NN<br>défaut 10000.00 | 10 000 € en démo, sert à la réinitialisation |
-| `role` | VARCHAR(20) | NN<br>défaut 'standard'<br>valeurs : standard, copieur, fournisseur | Rôle du compte (`RoleCompte` du diagramme de classes) |
-| `pilote_par_bot` | BOOLEAN | NN<br>défaut false | Vrai si un bot passe les ordres (badge « bot ») |
-| `nom` | VARCHAR(50) | NN | Nom donné par le trader (champ name de l'OpenAPI) |
-| `statut` | VARCHAR(10) | NN<br>défaut 'active'<br>valeurs : active, archived, suspended | active, archived après réinitialisation, suspended par un administrateur |
+| `name` | VARCHAR(50) | NN | Nom donné par le trader (name dans l'OpenAPI) |
+| `type` | VARCHAR(10) | NN<br>défaut 'demo'<br>valeurs : demo, live | demo en V1, live «complet» |
+| `mt5_group` | VARCHAR(64) | NN | Groupe MT5, qui fixe le levier (30:1 forex, 20:1 or) ; « group » est un mot réservé SQL |
+| `currency` | CHAR(3) | NN<br>défaut 'EUR' | Devise du compte |
+| `initial_balance` | NUMERIC(18,2) | NN<br>défaut 10000.00 | 10 000 € en démo, sert à la réinitialisation |
+| `role` | VARCHAR(20) | NN<br>défaut 'standard'<br>valeurs : standard, follower, provider | Rôle du compte (AccountRole) |
+| `bot_driven` | BOOLEAN | NN<br>défaut false | Vrai si un bot passe les ordres (badge « bot ») |
+| `status` | VARCHAR(10) | NN<br>défaut 'active'<br>valeurs : active, archived, suspended | active, archived après réinitialisation, suspended par un administrateur |
 | `user_id` | UUID | NN<br>FK → `users` | Propriétaire |
 
 ## `deals`
@@ -42,16 +40,16 @@ Copie locale de l'historique MT5, pour l'analyse et l'export CSV. MT5 reste la s
 | Colonne | Type | Contraintes | Description |
 | --- | --- | --- | --- |
 | `id` | UUID | PK | Identifiant interne |
-| `ticket` | BIGINT | NN<br>UQ (account_id, ticket) | Ticket MT5 de l'opération |
-| `symbole` | VARCHAR(20) | NN | Instrument, ex. XAUUSD |
-| `sens` | VARCHAR(4) | NN<br>valeurs : buy, sell | buy ou sell |
+| `mt5_ticket` | BIGINT | NN<br>UQ (account_id, mt5_ticket) | Ticket MT5 de l'opération |
+| `symbol` | VARCHAR(20) | NN | Instrument, ex. XAUUSD |
+| `side` | VARCHAR(4) | NN<br>valeurs : buy, sell | buy ou sell |
 | `volume` | NUMERIC(12,2) | NN | Volume en lots |
 | `profit` | NUMERIC(18,2) |  | Résultat réalisé, renseigné à la clôture |
-| `origine` | VARCHAR(10) | NN<br>défaut 'manuel'<br>valeurs : manuel, copie, bot | manuel, copie ou bot |
-| `cle_idempotence` | VARCHAR(64) | UQ | Clé `Idempotency-Key` de l'ordre : un ordre rejoué ne crée pas une seconde opération |
-| `ouvert_le` | TIMESTAMPTZ | NN | Date d'ouverture |
-| `ferme_le` | TIMESTAMPTZ |  | Date de clôture, vide si la position est ouverte |
-| `account_id` | UUID | NN<br>UQ (account_id, ticket)<br>FK → `trading_accounts` | Compte concerné |
+| `source` | VARCHAR(10) | NN<br>défaut 'manual'<br>valeurs : manual, copy, bot | manual, copy ou bot |
+| `opened_at` | TIMESTAMPTZ | NN | Date d'ouverture |
+| `closed_at` | TIMESTAMPTZ |  | Date de clôture, vide si la position est ouverte |
+| `idempotency_key` | VARCHAR(64) | UQ | Clé Idempotency-Key de l'ordre : un ordre rejoué ne crée pas une seconde opération |
+| `account_id` | UUID | NN<br>UQ (account_id, mt5_ticket)<br>FK → `trading_accounts` | Compte concerné |
 
 ## `account_snapshots`
 
@@ -59,12 +57,12 @@ Instantané de chaque compte, pris chaque minute (DEV-ANA-01). Hypertable Timesc
 
 | Colonne | Type | Contraintes | Description |
 | --- | --- | --- | --- |
-| `id` | UUID | PK (id, ts) | Identifiant |
-| `ts` | TIMESTAMPTZ | PK (id, ts)<br>NN | Horodatage de l'instantané |
-| `solde` | NUMERIC(18,2) | NN | Solde |
-| `equite` | NUMERIC(18,2) | NN | Équité (solde + P&L ouvert) |
-| `marge` | NUMERIC(18,2) | NN | Marge utilisée |
-| `marge_libre` | NUMERIC(18,2) | NN | Marge libre |
+| `id` | UUID | PK (id, taken_at) | Identifiant |
+| `taken_at` | TIMESTAMPTZ | PK (id, taken_at) | Horodatage de l'instantané |
+| `balance` | NUMERIC(18,2) | NN | Solde |
+| `equity` | NUMERIC(18,2) | NN | Équité (solde + P&L ouvert) |
+| `margin` | NUMERIC(18,2) | NN | Marge utilisée |
+| `free_margin` | NUMERIC(18,2) | NN | Marge libre |
 | `account_id` | UUID | NN<br>FK → `trading_accounts` | Compte |
 
 ## `account_stats`
@@ -74,12 +72,12 @@ Statistiques recalculées à chaque clôture de position (ANA-03, ANA-05).
 | Colonne | Type | Contraintes | Description |
 | --- | --- | --- | --- |
 | `id` | UUID | PK | Identifiant |
-| `periode` | VARCHAR(10) | NN<br>UQ (account_id, periode)<br>valeurs : jour, semaine, mois, total | jour, semaine, mois ou total |
-| `rendement` | NUMERIC(10,4) |  | Rendement de la période (ratio) |
-| `taux_reussite` | NUMERIC(5,4) |  | Part des positions gagnantes |
+| `period` | VARCHAR(10) | NN<br>UQ (account_id, period)<br>valeurs : day, week, month, all | day, week, month ou all |
+| `return_percent` | NUMERIC(10,4) |  | Rendement de la période (ratio) |
+| `win_rate` | NUMERIC(5,4) |  | Part des positions gagnantes |
 | `profit_factor` | NUMERIC(10,4) |  | Gains bruts / pertes brutes |
-| `drawdown_max` | NUMERIC(10,4) |  | Baisse maximale depuis un sommet d'équité |
-| `account_id` | UUID | NN<br>UQ (account_id, periode)<br>FK → `trading_accounts` | Compte |
+| `max_drawdown` | NUMERIC(10,4) |  | Baisse maximale depuis un sommet d'équité |
+| `account_id` | UUID | NN<br>UQ (account_id, period)<br>FK → `trading_accounts` | Compte |
 
 ## `price_bars`
 
@@ -87,14 +85,14 @@ Bougies de prix communes à tous, agrégées de M1 à MN (PRX-04). Hypertable Ti
 
 | Colonne | Type | Contraintes | Description |
 | --- | --- | --- | --- |
-| `id` | BIGSERIAL | PK (id, ts) | Identifiant |
-| `symbole` | VARCHAR(20) | NN<br>UQ (symbole, unite_temps, ts) | Instrument |
-| `unite_temps` | VARCHAR(3) | NN<br>UQ (symbole, unite_temps, ts)<br>valeurs : M1,M5,M15,M30,H1,H4,D1,W1,MN | M1 à MN |
-| `ts` | TIMESTAMPTZ | PK (id, ts)<br>NN<br>UQ (symbole, unite_temps, ts) | Début de la bougie |
-| `ouverture` | NUMERIC(18,5) | NN | Prix d'ouverture |
-| `haut` | NUMERIC(18,5) | NN | Plus haut |
-| `bas` | NUMERIC(18,5) | NN | Plus bas |
-| `cloture` | NUMERIC(18,5) | NN | Prix de clôture |
+| `id` | BIGSERIAL | PK (id, start_at) | Identifiant |
+| `symbol` | VARCHAR(20) | NN<br>UQ (symbol, timeframe, start_at) | Instrument |
+| `timeframe` | VARCHAR(3) | NN<br>UQ (symbol, timeframe, start_at)<br>valeurs : M1,M5,M15,M30,H1,H4,D1,W1,MN | Unité de temps, M1 à MN |
+| `start_at` | TIMESTAMPTZ | PK (id, start_at)<br>UQ (symbol, timeframe, start_at) | Début de la bougie |
+| `open` | NUMERIC(18,5) | NN | Prix d'ouverture |
+| `high` | NUMERIC(18,5) | NN | Plus haut |
+| `low` | NUMERIC(18,5) | NN | Plus bas |
+| `close` | NUMERIC(18,5) | NN | Prix de clôture |
 | `volume` | NUMERIC(18,2) | NN<br>défaut 0 | Volume échangé |
 
 ## `provider_profiles`
@@ -105,8 +103,8 @@ Profil public d'un compte fournisseur, visible dans le catalogue (CPY-01).
 | --- | --- | --- | --- |
 | `id` | UUID | PK | Identifiant |
 | `description` | TEXT |  | Stratégie décrite par le fournisseur |
-| `actif_depuis` | DATE | NN<br>défaut current_date | Ancienneté affichée |
-| `nb_copieurs` | INTEGER | NN<br>défaut 0 | Nombre de copies actives |
+| `active_since` | DATE | NN<br>défaut current_date | Ancienneté affichée |
+| `followers` | INTEGER | NN<br>défaut 0 | Nombre de copies actives |
 | `visible` | BOOLEAN | NN<br>défaut true | Faux si le profil est masqué ou retiré |
 | `account_id` | UUID | NN<br>UQ<br>FK → `trading_accounts` | Compte publié (un profil par compte) |
 
@@ -118,13 +116,15 @@ Copie d'un fournisseur par un compte copieur (CPY-02 à CPY-05).
 | --- | --- | --- | --- |
 | `id` | UUID | PK | Identifiant |
 | `mode` | VARCHAR(20) | NN<br>valeurs : proportional, fixed_lot | proportional ou fixed_lot, comme l'OpenAPI |
-| `valeur` | NUMERIC(18,4) | NN | Ratio ou lot fixe selon le mode |
-| `stop_loss_pct` | NUMERIC(5,2) | valeur > 0 | Stop Loss appliqué aux positions copiées, en % |
-| `take_profit_pct` | NUMERIC(5,2) | valeur > 0 | Take Profit appliqué aux positions copiées, en % |
-| `perte_max` | NUMERIC(18,2) |  | Perte au-delà de laquelle la copie s'arrête |
-| `statut` | VARCHAR(20) | NN<br>défaut 'configured'<br>valeurs : configured, active, restarting, stopped_by_system, stopped | États du diagramme d'états-transitions |
+| `ratio` | NUMERIC(8,4) |  | Ratio de copie, en mode proportional |
+| `fixed_lot` | NUMERIC(12,2) |  | Lot fixe, en mode fixed_lot |
+| `stop_loss_pct` | NUMERIC(5,2) |  | Stop Loss appliqué aux positions copiées, en % |
+| `take_profit_pct` | NUMERIC(5,2) |  | Take Profit appliqué aux positions copiées, en % |
+| `max_loss` | NUMERIC(18,2) |  | Perte au-delà de laquelle la copie s'arrête |
+| `status` | VARCHAR(20) | NN<br>défaut 'configured'<br>valeurs : configured, active, restarting, stopped_by_system, stopped | États du diagramme d'états-transitions (RunStatus) |
+| `stop_reason` | VARCHAR(64) |  | Motif du dernier arrêt par le système |
 | `source_account_id` | UUID | NN<br>FK → `trading_accounts` | Compte du fournisseur |
-| `copier_account_id` | UUID | NN<br>FK → `trading_accounts` | Compte du copieur |
+| `follower_account_id` | UUID | NN<br>FK → `trading_accounts` | Compte du copieur |
 
 ## `copy_executions`
 
@@ -133,14 +133,14 @@ Trace de chaque ordre répliqué ou refusé, avec sa latence (cible < 1 s).
 | Colonne | Type | Contraintes | Description |
 | --- | --- | --- | --- |
 | `id` | UUID | PK | Identifiant |
-| `ticket_source` | BIGINT | NN<br>UQ (subscription_id, ticket_source) | Ticket de l'ordre du fournisseur |
-| `ticket_copie` | BIGINT |  | Ticket de l'ordre copié, vide si refusé |
+| `source_ticket` | BIGINT | NN<br>UQ (subscription_id, source_ticket) | Ticket de l'ordre du fournisseur |
+| `copy_ticket` | BIGINT |  | Ticket de l'ordre copié, vide si refusé |
 | `volume` | NUMERIC(12,2) | NN | Volume calculé pour le copieur |
-| `latence_ms` | INTEGER |  | Délai entre l'ordre source et l'ordre copié |
-| `statut` | VARCHAR(10) | NN<br>valeurs : execute, refuse | execute ou refuse |
-| `motif_refus` | VARCHAR(64) |  | Code métier du refus, ex. INSUFFICIENT_MARGIN |
-| `cle_idempotence` | VARCHAR(64) | NN<br>UQ | Clé envoyée au pont MT5 pour l'ordre copié |
-| `subscription_id` | UUID | NN<br>UQ (subscription_id, ticket_source)<br>FK → `copy_subscriptions` | Copie concernée |
+| `latency_ms` | INTEGER |  | Délai entre l'ordre source et l'ordre copié |
+| `status` | VARCHAR(10) | NN<br>valeurs : executed, rejected | executed ou rejected |
+| `reject_reason` | VARCHAR(64) |  | Code métier du refus, ex. INSUFFICIENT_MARGIN |
+| `idempotency_key` | VARCHAR(64) | NN<br>UQ | Clé envoyée au pont MT5 pour l'ordre copié |
+| `subscription_id` | UUID | NN<br>UQ (subscription_id, source_ticket)<br>FK → `copy_subscriptions` | Copie concernée |
 
 ## `bots`
 
@@ -149,10 +149,10 @@ Catalogue interne des bots (BOT-01).
 | Colonne | Type | Contraintes | Description |
 | --- | --- | --- | --- |
 | `id` | UUID | PK | Identifiant |
-| `nom` | VARCHAR(100) | NN<br>UQ (nom, version) | Nom du bot |
+| `name` | VARCHAR(100) | NN<br>UQ (name, version) | Nom du bot |
 | `description` | TEXT |  | Stratégie et risques |
-| `version` | VARCHAR(20) | NN<br>UQ (nom, version) | Version de la stratégie |
-| `schema_parametres` | JSONB | NN | Schéma JSON des paramètres réglables |
+| `version` | VARCHAR(20) | NN<br>UQ (name, version) | Version de la stratégie |
+| `parameter_schema` | JSONB | NN | Schéma JSON des paramètres réglables |
 
 ## `bot_instances`
 
@@ -161,10 +161,11 @@ Bot activé par un trader sur un de ses comptes (BOT-02 à BOT-04).
 | Colonne | Type | Contraintes | Description |
 | --- | --- | --- | --- |
 | `id` | UUID | PK | Identifiant |
-| `parametres` | JSONB | NN | Paramètres choisis, validés par le schéma du bot |
-| `perte_max_jour` | NUMERIC(18,2) | NN | Perte journalière qui arrête le bot |
-| `statut` | VARCHAR(20) | NN<br>défaut 'configured'<br>valeurs : configured, active, restarting, stopped_by_system, stopped | États du diagramme d'états-transitions |
-| `redemarrages` | INTEGER | NN<br>défaut 0 | Compteur de relances ; 3 plantages en 10 min arrêtent le bot (DEV-BOT-01) |
+| `parameters` | JSONB | NN | Paramètres choisis, validés par le schéma du bot |
+| `max_daily_loss` | NUMERIC(18,2) | NN | Perte journalière qui arrête le bot |
+| `status` | VARCHAR(20) | NN<br>défaut 'configured'<br>valeurs : configured, active, restarting, stopped_by_system, stopped | États du diagramme d'états-transitions (RunStatus) |
+| `restarts` | INTEGER | NN<br>défaut 0 | Compteur de relances ; 3 plantages en 10 min arrêtent le bot (DEV-BOT-01) |
+| `stop_reason` | VARCHAR(64) |  | Motif du dernier arrêt par le système |
 | `bot_id` | UUID | NN<br>FK → `bots` | Bot du catalogue |
 | `account_id` | UUID | NN<br>FK → `trading_accounts` | Compte piloté |
 
@@ -175,12 +176,12 @@ Journal de chaque instance : signaux, ordres, résultats (BOT-05).
 | Colonne | Type | Contraintes | Description |
 | --- | --- | --- | --- |
 | `id` | UUID | PK | Identifiant |
-| `ts` | TIMESTAMPTZ | NN<br>défaut now() | Horodatage |
-| `niveau` | VARCHAR(10) | NN<br>valeurs : info, warn, error | info, warn ou error |
+| `logged_at` | TIMESTAMPTZ | NN<br>défaut now() | Horodatage |
+| `level` | VARCHAR(10) | NN<br>valeurs : info, warn, error | info, warn ou error |
 | `signal` | VARCHAR(20) |  | Signal calculé (achat, vente, rien) |
-| `ordre` | JSONB |  | Ordre envoyé, au format JSON |
-| `resultat` | VARCHAR(64) |  | Résultat ou code de refus |
-| `cle_idempotence` | VARCHAR(64) |  | Clé de l'ordre envoyé par le bot |
+| `order_data` | JSONB |  | Ordre envoyé, au format JSON ; « order » est un mot réservé SQL |
+| `result` | VARCHAR(64) |  | Résultat ou code de refus |
+| `idempotency_key` | VARCHAR(64) |  | Clé de l'ordre envoyé par le bot |
 | `bot_instance_id` | UUID | NN<br>FK → `bot_instances` | Instance concernée |
 
 ## `notifications`
@@ -191,9 +192,9 @@ Notifications in-app et e-mail (NOT-01).
 | --- | --- | --- | --- |
 | `id` | UUID | PK | Identifiant |
 | `type` | VARCHAR(40) | NN | Type de l'OpenAPI : order_filled, margin_call, copy_stopped… |
-| `canal` | VARCHAR(10) | NN<br>valeurs : in_app, email | in_app ou email |
-| `contenu` | TEXT | NN | Texte affiché |
-| `lu` | BOOLEAN | NN<br>défaut false | Vrai une fois lue |
+| `channel` | VARCHAR(10) | NN<br>valeurs : in_app, email | in_app ou email |
+| `body` | TEXT | NN | Texte affiché |
+| `read` | BOOLEAN | NN<br>défaut false | Vrai une fois lue |
 | `created_at` | TIMESTAMPTZ | NN<br>défaut now() | Date d'envoi |
 | `user_id` | UUID | NN<br>FK → `users` | Destinataire |
 | `subscription_id` | UUID | FK → `copy_subscriptions` | Copie concernée, le cas échéant |
@@ -206,13 +207,14 @@ Journal des actions sensibles, en ajout seul (DEV-BO-01, DEV-REG-02). Conservé 
 | Colonne | Type | Contraintes | Description |
 | --- | --- | --- | --- |
 | `id` | UUID | PK | Identifiant |
-| `action` | VARCHAR(64) | NN | Action, ex. suspendre_utilisateur |
-| `cible` | VARCHAR(128) | NN | Type et identifiant de la cible |
-| `avant` | JSONB |  | État avant l'action |
-| `apres` | JSONB |  | État après l'action |
-| `ip` | VARCHAR(45) |  | Adresse IP de l'acteur |
-| `ts` | TIMESTAMPTZ | NN<br>défaut now() | Horodatage |
-| `acteur_id` | UUID | FK → `users` | Auteur ; vide si son compte a été supprimé |
+| `action` | VARCHAR(64) | NN | Action, ex. suspend_user |
+| `target_type` | VARCHAR(40) | NN | Type de la cible : user, copy_subscription, bot_instance… |
+| `target_id` | VARCHAR(64) | NN | Identifiant de la cible |
+| `before_data` | JSONB |  | État avant l'action |
+| `after_data` | JSONB |  | État après l'action |
+| `source_ip` | VARCHAR(45) |  | Adresse IP de l'acteur |
+| `logged_at` | TIMESTAMPTZ | NN<br>défaut now() | Horodatage |
+| `actor_id` | UUID | FK → `users` | Auteur ; vide si son compte a été supprimé |
 
 ## `kyc_verifications` «complet»
 
@@ -221,11 +223,11 @@ Vérification d'identité par le prestataire KYC (KYC-01 à 03).
 | Colonne | Type | Contraintes | Description |
 | --- | --- | --- | --- |
 | `id` | UUID | PK | Identifiant |
-| `prestataire` | VARCHAR(64) | NN | Nom du prestataire |
-| `statut` | VARCHAR(20) | NN<br>valeurs : en_attente, valide, refuse | en_attente, valide ou refuse |
-| `niveau_risque` | VARCHAR(10) | valeurs : faible, moyen, eleve | Niveau de risque anti-blanchiment |
-| `sanctions_ppe` | BOOLEAN | NN<br>défaut false | Résultat du filtrage sanctions et personnes politiquement exposées |
-| `verifie_le` | TIMESTAMPTZ |  | Date de la vérification |
+| `provider` | VARCHAR(64) | NN | Nom du prestataire |
+| `status` | VARCHAR(20) | NN<br>valeurs : pending, approved, rejected | pending, approved ou rejected |
+| `risk_level` | VARCHAR(10) | valeurs : low, medium, high | Niveau de risque anti-blanchiment |
+| `sanctions_pep` | BOOLEAN | NN<br>défaut false | Résultat du filtrage sanctions et personnes politiquement exposées |
+| `verified_at` | TIMESTAMPTZ |  | Date de la vérification |
 | `user_id` | UUID | NN<br>FK → `users` | Utilisateur |
 
 ## `suitability_answers` «complet»
@@ -235,9 +237,9 @@ Questionnaire d'adéquation avant un compte réel.
 | Colonne | Type | Contraintes | Description |
 | --- | --- | --- | --- |
 | `id` | UUID | PK | Identifiant |
-| `reponses` | JSONB | NN | Réponses au format JSON |
+| `answers` | JSONB | NN | Réponses au format JSON |
 | `score` | INTEGER | NN | Score obtenu |
-| `repondu_le` | TIMESTAMPTZ | NN<br>défaut now() | Date |
+| `answered_at` | TIMESTAMPTZ | NN<br>défaut now() | Date |
 | `user_id` | UUID | NN<br>FK → `users` | Utilisateur |
 
 ## `payment_methods` «complet»
@@ -247,11 +249,11 @@ Moyen de paiement enregistré ; seule la référence du prestataire est stockée
 | Colonne | Type | Contraintes | Description |
 | --- | --- | --- | --- |
 | `id` | UUID | PK | Identifiant |
-| `type` | VARCHAR(10) | NN<br>valeurs : carte, virement | carte ou virement |
-| `titulaire` | VARCHAR(255) | NN | Nom du titulaire, comparé à celui du client |
-| `derniers4` | CHAR(4) |  | 4 derniers chiffres, pour l'affichage |
-| `jeton_prestataire` | VARCHAR(255) | NN | Jeton du prestataire de paiement |
-| `verifie` | BOOLEAN | NN<br>défaut false | Vrai si le titulaire correspond |
+| `type` | VARCHAR(15) | NN<br>valeurs : card, bank_transfer | card ou bank_transfer |
+| `holder` | VARCHAR(255) | NN | Nom du titulaire, comparé à celui du client |
+| `last4` | CHAR(4) |  | 4 derniers chiffres, pour l'affichage |
+| `provider_token` | VARCHAR(255) | NN | Jeton du prestataire de paiement |
+| `verified` | BOOLEAN | NN<br>défaut false | Vrai si le titulaire correspond |
 | `user_id` | UUID | NN<br>FK → `users` | Utilisateur |
 
 ## `transactions` «complet»
@@ -261,27 +263,29 @@ Dépôts et retraits (S6).
 | Colonne | Type | Contraintes | Description |
 | --- | --- | --- | --- |
 | `id` | UUID | PK | Identifiant |
-| `type` | VARCHAR(10) | NN<br>valeurs : depot, retrait | depot ou retrait |
-| `montant` | NUMERIC(18,2) | NN | Montant |
-| `devise` | CHAR(3) | NN | Devise |
-| `statut` | VARCHAR(20) | NN<br>valeurs : en_attente, a_valider, valide, confirme, refuse | en_attente, a_valider, valide, confirme ou refuse |
-| `ref_prestataire` | VARCHAR(128) | UQ | Référence du prestataire, unique (anti-doublon des webhooks) |
+| `type` | VARCHAR(10) | NN<br>valeurs : deposit, withdrawal | deposit ou withdrawal |
+| `amount` | NUMERIC(18,2) | NN | Montant |
+| `currency` | CHAR(3) | NN | Devise |
+| `status` | VARCHAR(20) | NN<br>valeurs : pending, to_approve, approved, confirmed, rejected | pending, to_approve (1re validation), approved (2e validation), confirmed ou rejected |
+| `provider_ref` | VARCHAR(128) | UQ | Référence du prestataire, unique (anti-doublon des webhooks) |
 | `created_at` | TIMESTAMPTZ | NN<br>défaut now() | Date de la demande |
+| `first_approver_id` | UUID | FK → `users` | Premier responsable qui a validé le retrait |
+| `second_approver_id` | UUID | FK → `users` | Second responsable, obligatoirement différent du premier |
 | `account_id` | UUID | NN<br>FK → `trading_accounts` | Compte crédité ou débité |
 | `payment_method_id` | UUID | NN<br>FK → `payment_methods` | Moyen de paiement utilisé |
 
 ## `copy_mandates` «complet»
 
-Mandat de copie signé avant une copie sur compte réel (CPY-07).
+Mandats de copie signés avant une copie sur compte réel (CPY-07). Historique conservé ; un seul mandat actif par copie.
 
 | Colonne | Type | Contraintes | Description |
 | --- | --- | --- | --- |
 | `id` | UUID | PK | Identifiant |
 | `version` | VARCHAR(20) | NN | Version du mandat signé |
-| `signe_le` | TIMESTAMPTZ | NN | Date de signature |
-| `preuve_signature` | VARCHAR(255) | NN | Preuve de signature électronique |
-| `revoque_le` | TIMESTAMPTZ |  | Date de révocation |
-| `subscription_id` | UUID | NN<br>UQ<br>FK → `copy_subscriptions` | Copie encadrée |
+| `signed_at` | TIMESTAMPTZ | NN | Date de signature |
+| `signature_proof` | VARCHAR(255) | NN | Preuve de signature électronique |
+| `revoked_at` | TIMESTAMPTZ |  | Date de révocation ; vide = mandat actif |
+| `subscription_id` | UUID | NN<br>FK → `copy_subscriptions` | Copie encadrée (plusieurs mandats dans le temps) |
 | `user_id` | UUID | NN<br>FK → `users` | Signataire |
 
 ## `commissions` «complet»
@@ -291,13 +295,13 @@ Commission mensuelle du fournisseur, calculée sur high-water mark (CPY-04, CPY-
 | Colonne | Type | Contraintes | Description |
 | --- | --- | --- | --- |
 | `id` | UUID | PK | Identifiant |
-| `periode` | VARCHAR(7) | NN<br>UQ (subscription_id, periode) | Mois au format AAAA-MM |
+| `period` | VARCHAR(7) | NN<br>UQ (subscription_id, period) | Mois au format AAAA-MM |
 | `high_water_mark` | NUMERIC(18,2) | NN | Plus haut d'équité déjà commissionné |
-| `taux` | NUMERIC(5,4) | NN | Taux de commission |
-| `montant` | NUMERIC(18,2) | NN<br>défaut 0 | Montant dû |
-| `statut` | VARCHAR(10) | NN<br>valeurs : simulee, due, versee | simulee en démo, due ou versee |
+| `rate` | NUMERIC(5,4) | NN | Taux de commission |
+| `amount` | NUMERIC(18,2) | NN<br>défaut 0 | Montant dû |
+| `status` | VARCHAR(10) | NN<br>valeurs : simulated, due, paid | simulated en démo, due ou paid |
+| `subscription_id` | UUID | NN<br>UQ (subscription_id, period)<br>FK → `copy_subscriptions` | Copie concernée |
 | `transaction_id` | UUID | UQ<br>FK → `transactions` | Transaction qui verse la commission |
-| `subscription_id` | UUID | NN<br>UQ (subscription_id, periode)<br>FK → `copy_subscriptions` | Copie concernée |
 
 ## `risk_limits` «complet»
 
@@ -306,8 +310,8 @@ Limites de risque d'un compte réel (DEV-RSK-01).
 | Colonne | Type | Contraintes | Description |
 | --- | --- | --- | --- |
 | `id` | UUID | PK | Identifiant |
-| `exposition_max` | NUMERIC(18,2) |  | Exposition maximale autorisée |
-| `limites_symbole` | JSONB |  | Limites par symbole, au format JSON |
-| `bloque` | BOOLEAN | NN<br>défaut false | Vrai si le compte est bloqué |
-| `motif` | VARCHAR(255) |  | Motif du blocage |
+| `max_exposure` | NUMERIC(18,2) |  | Exposition maximale autorisée |
+| `symbol_limits` | JSONB |  | Limites par symbole, au format JSON |
+| `blocked` | BOOLEAN | NN<br>défaut false | Vrai si le compte est bloqué |
+| `reason` | VARCHAR(255) |  | Motif du blocage |
 | `account_id` | UUID | NN<br>UQ<br>FK → `trading_accounts` | Compte |
