@@ -17,6 +17,7 @@ Plateforme de trading construite autour de MetaTrader 5, avec copy trading, anal
 | Document | Contenu |
 | --- | --- |
 | [DTAC](DTAC.md) | Architecture applicative, communications, données, cas d'utilisation détaillés (scénario, écarts, règles), séquences, déploiement, sécurité, supervision, CI/CD, décisions et points ouverts |
+| [Contrat d'API (OpenAPI 3.1)](api/openapi.yaml) | Routes REST `/api/v1`, schémas, codes d'erreur et canal WebSocket `/ws/v1` ; il fait foi pour les noms de routes |
 
 ## Diagrammes UML (Mermaid)
 
@@ -35,11 +36,11 @@ Les diagrammes s'affichent directement sur GitHub. Chaque élément renvoie aux 
 | 9 | Séquences S3 et S4 — Copy trading et bot de trading | [09-sequence.md](diagrammes/09-sequence.md) |
 | 10 | Classes | [10-classes.md](diagrammes/10-classes.md) |
 | 11 | MLD (modèle logique de données) | [11-mld.md](diagrammes/11-mld.md) |
-| 12 | Séquence S1 — Inscription et première connexion avec TOTP | [12-sequence-s1-inscription.md](diagrammes/12-sequence-s1-inscription.md) |
-| 13 | Séquence S2 — Passer un ordre et suivre la position | [13-sequence-s2-ordre.md](diagrammes/13-sequence-s2-ordre.md) |
-| 14 | Séquence S5 — Suspension par un administrateur | [14-sequence-s5-suspension.md](diagrammes/14-sequence-s5-suspension.md) |
-| 15 | Séquence S6 — Dépôt et retrait (produit complet) | [15-sequence-s6-depot-retrait.md](diagrammes/15-sequence-s6-depot-retrait.md) |
-| 16 | Déploiement | [16-deploiement.md](diagrammes/16-deploiement.md) |
+| 12 | Déploiement | [12-deploiement.md](diagrammes/12-deploiement.md) |
+| 13 | Séquence S1 — Inscription et première connexion avec TOTP | [13-sequence-s1-inscription.md](diagrammes/13-sequence-s1-inscription.md) |
+| 14 | Séquence S2 — Passer un ordre et suivre la position | [14-sequence-s2-ordre.md](diagrammes/14-sequence-s2-ordre.md) |
+| 15 | Séquence S5 — Suspension par un administrateur | [15-sequence-s5-suspension.md](diagrammes/15-sequence-s5-suspension.md) |
+| 16 | Séquence S6 — Dépôt et retrait (produit complet) | [16-sequence-s6-depot-retrait.md](diagrammes/16-sequence-s6-depot-retrait.md) |
 
 Dans les diagrammes de séquence, chaque message envoyé à un objet est une méthode du diagramme de classes.
 

@@ -13,7 +13,7 @@
 1. [Objet du document](#1-objet-du-document)
 2. [Vue d'ensemble de l'architecture](#2-vue-densemble-de-larchitecture)
 3. [Composants applicatifs](#3-composants-applicatifs)
-4. [Communications entre composants](#4-communications-entre-composants)
+4. [Communications entre composants](#4-communications-entre-composants) — dont [4.1 API REST et temps réel](#41-api-rest-et-temps-réel)
 5. [Données](#5-données)
 6. [Cas d'utilisation détaillés](#6-cas-dutilisation-détaillés)
 7. [Diagrammes de séquence](#7-diagrammes-de-séquence)
@@ -144,7 +144,7 @@ Les ports 3001 à 3005 suivent l'ordre des services ci-dessus : c'est une propos
 | Pont MT5 → Redis Streams → services | Redis Streams | `deal.opened` et suivants, prix, événements de suspension |
 | Services → PostgreSQL / Redis | Protocoles natifs | Données, cache, verrous |
 
-Le contrat détaillé de l'API (routes, paramètres, schémas, codes de réponse) est le fichier OpenAPI 3.1 du dépôt. **Il fait foi pour les noms de routes** : il précise le tableau de routes du cahier des charges.
+Le contrat détaillé de l'API (routes, paramètres, schémas, codes de réponse) est le fichier [api/openapi.yaml](api/openapi.yaml) (OpenAPI 3.1, version 1.1.0). **Il fait foi pour les noms de routes** : il précise le tableau de routes du cahier des charges. Le résumé est en [4.1](#41-api-rest-et-temps-réel).
 
 Règles d'échange communes :
 
@@ -156,6 +156,34 @@ Règles d'échange communes :
 
 Parcours d'un ordre copié (S3) : le fournisseur ouvre une position → MT5 la notifie au pont → le pont publie `deal.opened` dans Redis Streams → svc-copy calcule le volume de chaque copieur → il envoie un ordre par copieur au pont, avec une clé d'idempotence → le résultat est écrit dans `copy_executions` et poussé au copieur par WebSocket.
 
+
+### 4.1 API REST et temps réel
+
+Toutes les routes sont préfixées par `/api/v1` et passent par trading-gateway. Chaque requête porte le jeton Keycloak ; les routes `/admin` exigent le rôle `admin`.
+
+| Groupe | Routes principales | Service | Exigences |
+| --- | --- | --- | --- |
+| Profil | `GET` et `DELETE /me`, `GET /me/devices` | trading-gateway, Keycloak | AUTH-03, AUTH-05 |
+| Comptes | `/accounts`, `/accounts/{accountId}`, `.../reset`, `.../export` | svc-trading | CPT-01 à CPT-03 |
+| Trading | `/accounts/{accountId}/orders`, `.../positions`, `.../positions/{positionId}/close`, `.../deals` | svc-trading | TRD-01 à TRD-04 |
+| Prix | `/symbols`, `/symbols/{symbol}/quote`, `/symbols/{symbol}/candles` (M1 à MN) | svc-trading | TRD-06, PRX-03 à PRX-08 |
+| Copy trading | `/providers`, `/me/provider-profile`, `/copy-subscriptions` | svc-copy | CPY-01 à CPY-07 |
+| Analyse | `/accounts/{accountId}/analytics`, `.../analytics/equity-curve` | svc-analyse | ANA-01 à ANA-05 |
+| Bots | `/bots`, `/bot-instances`, `.../start`, `.../stop`, `.../logs` | svc-bots | BOT-01 à BOT-06 |
+| Notifications | `/notifications`, `.../read`, `/notification-preferences` | svc-notifications | NOT-01, NOT-02 |
+| Back-office | `/admin/dashboard`, `/admin/users`, `PUT` et `DELETE` sur `.../suspension` (utilisateur, copie, bot), `/admin/symbols/{symbol}`, `/admin/audit-logs` | trading-gateway, services concernés | DEV-BO-01 |
+| Exploitation | `/health`, `/metrics` | chaque service | Supervision (section 10) |
+
+Points du contrat repris par les séquences :
+
+- **États d'une copie ou d'un bot** (`RunStatus`) : `configured`, `active`, `restarting`, `stopped_by_system`, `stopped`, comme le diagramme d'états-transitions. Il n'y a pas d'état « en pause ».
+- **Création d'un compte démo** : solde initial fixe de 10 000 € et levier du groupe MT5 ; le client ne choisit ni l'un ni l'autre.
+- **Ordres** : un seul point d'entrée, `POST .../orders`, dont le corps varie selon le type (`market`, `limit`, `stop`) ; un refus renvoie son code métier dans `rejectCode`.
+- **Erreurs** : `application/problem+json` avec le champ `code` (section 4).
+- **Temps réel** : OpenAPI ne décrit pas les WebSocket ; le canal `wss://<domaine>/ws/v1` est documenté dans le fichier sous `GET /ws/v1` (connexion avec le même jeton, abonnement aux canaux de la section 4, messages JSON).
+- **Serveurs** : développement sur `http://localhost:3000/api/v1` ; les domaines de recette et de démo restent à fixer par l'équipe SRC.
+
+Toute modification du contrat passe par une pull request sur `api/openapi.yaml`, et la CI vérifie le schéma (section 11).
 ---
 
 ## 5. Données
@@ -176,7 +204,7 @@ Chaque cas est décrit en trois parties : le **scénario** nominal, les **écart
 
 ### 6.1 S'inscrire et se connecter (TOTP)
 
-Acteurs : Visiteur (inscription), Utilisateur inscrit (connexion). Systèmes : Keycloak, Service e-mail. Séquence : [S1](diagrammes/12-sequence-s1-inscription.md).
+Acteurs : Visiteur (inscription), Utilisateur inscrit (connexion). Systèmes : Keycloak, Service e-mail. Séquence : [S1](diagrammes/13-sequence-s1-inscription.md).
 
 **Scénario**
 
@@ -241,7 +269,7 @@ Acteur : Trader. Systèmes : Serveur MT5, Keycloak.
 
 ### 6.3 Passer et gérer des ordres
 
-Acteur : Trader. Systèmes : Serveur MT5, Keycloak. Séquence : [S2](diagrammes/13-sequence-s2-ordre.md).
+Acteur : Trader. Systèmes : Serveur MT5, Keycloak. Séquence : [S2](diagrammes/14-sequence-s2-ordre.md).
 
 **Scénario**
 
@@ -300,7 +328,7 @@ Acteurs : Fournisseur (un trader), Trader copieur. Système : Keycloak.
 
 ### 6.5 Suspendre un compte, une copie ou un bot
 
-Acteurs : Administrateur ; «complet» Gestionnaire de risque. Trader notifié. Systèmes : Serveur MT5, Keycloak. Séquence : [S5](diagrammes/14-sequence-s5-suspension.md).
+Acteurs : Administrateur ; «complet» Gestionnaire de risque. Trader notifié. Systèmes : Serveur MT5, Keycloak. Séquence : [S5](diagrammes/15-sequence-s5-suspension.md).
 
 **Scénario**
 
@@ -335,12 +363,12 @@ Les six scénarios de référence du cahier des charges sont décrits en Mermaid
 
 | Scénario | Diagramme | Méthodes du diagramme de classes utilisées |
 | --- | --- | --- |
-| S1 — Inscription et première connexion avec TOTP | [12-sequence-s1-inscription.md](diagrammes/12-sequence-s1-inscription.md) | `User.creerDepuisJeton`, `User.ouvrirCompte`, `Mt5Gateway.creerCompte` |
-| S2 — Passer un ordre et suivre la position | [13-sequence-s2-ordre.md](diagrammes/13-sequence-s2-ordre.md) | `TradingAccount.passerOrdre`, `modifierPosition`, `cloturerPosition` ; `RiskLimit.verifier` «complet» ; `Notification.envoyer` ; `AccountStats.calculer` ; `Mt5Gateway.envoyerOrdre`, `modifierPosition`, `cloturerPosition`, `lireCompte` |
+| S1 — Inscription et première connexion avec TOTP | [13-sequence-s1-inscription.md](diagrammes/13-sequence-s1-inscription.md) | `User.creerDepuisJeton`, `User.ouvrirCompte`, `Mt5Gateway.creerCompte` |
+| S2 — Passer un ordre et suivre la position | [14-sequence-s2-ordre.md](diagrammes/14-sequence-s2-ordre.md) | `TradingAccount.passerOrdre`, `modifierPosition`, `cloturerPosition` ; `RiskLimit.verifier` «complet» ; `Notification.envoyer` ; `AccountStats.calculer` ; `Mt5Gateway.envoyerOrdre`, `modifierPosition`, `cloturerPosition`, `lireCompte` |
 | S3 — Activer une copie et répliquer un ordre | [09-sequence.md](diagrammes/09-sequence.md) | `CopySubscription.activer`, `repliquer`, `arreter`, `arreterParSysteme` ; `CopyMandate.estValide` et `Commission.calculer` «complet» ; `TradingAccount.passerOrdre` ; `Mt5Gateway.envoyerOrdre` |
 | S4 — Bot : signal, ordre et arrêt sur perte max | [09-sequence.md](diagrammes/09-sequence.md) | `BotInstance.demarrer`, `calculerSignal`, `journaliser`, `arreter`, `arreterParSysteme` ; `TradingAccount.passerOrdre` ; `Mt5Gateway.envoyerOrdre` |
-| S5 — Suspension par un administrateur | [14-sequence-s5-suspension.md](diagrammes/14-sequence-s5-suspension.md) | `User.suspendre`, `leverSuspension` ; `TradingAccount.suspendre`, `leverSuspension`, `cloturerPosition` ; `CopySubscription.arreterParSysteme` ; `BotInstance.arreterParSysteme` ; `AuditLog.tracer` ; `Notification.envoyer` ; `Mt5Gateway.desactiverTrading`, `reactiverTrading`, `cloturerPosition` |
-| S6 — Dépôt et retrait «complet» | [15-sequence-s6-depot-retrait.md](diagrammes/15-sequence-s6-depot-retrait.md) | `TradingAccount.deposer`, `demanderRetrait` ; `PaymentMethod.verifier` ; `Transaction.confirmer`, `valider` ; `AuditLog.tracer` ; `Mt5Gateway.crediter`, `debiter`, `lireCompte` |
+| S5 — Suspension par un administrateur | [15-sequence-s5-suspension.md](diagrammes/15-sequence-s5-suspension.md) | `User.suspendre`, `leverSuspension` ; `TradingAccount.suspendre`, `leverSuspension`, `cloturerPosition` ; `CopySubscription.arreterParSysteme` ; `BotInstance.arreterParSysteme` ; `AuditLog.tracer` ; `Notification.envoyer` ; `Mt5Gateway.desactiverTrading`, `reactiverTrading`, `cloturerPosition` |
+| S6 — Dépôt et retrait «complet» | [16-sequence-s6-depot-retrait.md](diagrammes/16-sequence-s6-depot-retrait.md) | `TradingAccount.deposer`, `demanderRetrait` ; `PaymentMethod.verifier` ; `Transaction.confirmer`, `valider` ; `AuditLog.tracer` ; `Mt5Gateway.crediter`, `debiter`, `lireCompte` |
 
 Méthodes du diagramme de classes qui n'interviennent dans aucun des six scénarios de référence, et le cas où elles servent :
 
@@ -356,7 +384,7 @@ Méthodes du diagramme de classes qui n'interviennent dans aucun des six scénar
 
 ## 8. Déploiement
 
-Le diagramme complet est dans [16-deploiement.md](diagrammes/16-deploiement.md). L'équipe SRC installe les nœuds ; l'équipe DEV livre les artefacts.
+Le diagramme complet est dans [12-deploiement.md](diagrammes/12-deploiement.md) (réalisé par Paul Desplanques). L'équipe SRC installe les nœuds ; l'équipe DEV livre les artefacts.
 
 | Nœud (zone) | Environnement | Artefacts déployés | Ports |
 | --- | --- | --- | --- |
@@ -458,3 +486,4 @@ Livraison à l'équipe SRC : un `docker-compose.yml` par environnement, un `.env
 | 5 | ORM : Prisma ou TypeORM | Équipe DEV | Migrations |
 | 6 | Exécution des bots : service maison (choix de ce dossier) ou Expert Advisors | Équipe SRC | Hébergement des terminaux MT5 |
 | 7 | «complet» Seuil de validation des retraits, prestataires KYC et paiement | Équipe produit | S6, service Conformité et paiements |
+| 8 | Un seul hôte applicatif : si la VM s'arrête, les 2 instances de chaque service tombent ensemble | Équipe SRC | Un deuxième hôte applicatif est nécessaire pour réussir le test de panne des critères d'acceptation |

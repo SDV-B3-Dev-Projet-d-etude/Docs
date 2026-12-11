@@ -5,7 +5,7 @@ Scénario S5 du cahier des charges de développement : DEV-BO-01, BO-01, NOT-01.
 - Les messages envoyés aux objets sont les méthodes du [diagramme de classes](10-classes.md) : `suspendre` et `leverSuspension` de `User` et de `TradingAccount`, `arreterParSysteme` de `CopySubscription` et de `BotInstance`, `tracer` de `AuditLog`, `envoyer` de `Notification`, `desactiverTrading` et `reactiverTrading` de `Mt5Gateway`.
 - Une copie ou un bot suspendu passe à l'état « Arrêtée par le système » ([diagramme d'états-transitions](08-etats-transitions.md)).
 - Blanc «complet» : validation par un deuxième responsable pour un compte réel, produit complet uniquement.
-- Routes (fichier OpenAPI) : `PUT /admin/users/{userId}/suspension`, `PUT /admin/copy-subscriptions/{subscriptionId}/suspension`, `PUT /admin/bot-instances/{botInstanceId}/suspension` ; la levée par `DELETE` sur la même route. Les deux dernières sont à ajouter à l'OpenAPI (DEV-BO-01).
+- Routes (fichier OpenAPI) : `PUT /admin/users/{userId}/suspension`, `PUT /admin/copy-subscriptions/{subscriptionId}/suspension`, `PUT /admin/bot-instances/{botInstanceId}/suspension` ; la levée par `DELETE` sur la même route. Les trois routes sont dans l'OpenAPI 1.1.0 (DEV-BO-01).
 
 ```mermaid
 sequenceDiagram
