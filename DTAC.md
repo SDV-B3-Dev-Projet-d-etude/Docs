@@ -2,13 +2,13 @@
 
 <p><img src="images/logo-sup-de-vinci.png" alt="Logo de Sup de Vinci" width="170"/></p>
 
-<p class="cover-school">Sup de Vinci — Campus de Nantes<br/>Bachelor Développeur Web — 3e année (B3) — Projet d'étude 2026-2027</p>
+<p class="cover-school">Sup de Vinci — Campus de Nantes<br/>Bachelor Développeur Web — 3e année (B3)<br/>Projet d'étude 2026-2027</p>
 
 # Dossier technique d'architecture et de conception (DTAC) — Plateforme de trading
 
 <p class="cover-sub"><strong>Plateforme de trading, de copy trading et de bots construite sur MetaTrader 5</strong><br/>Version 1 — comptes de démonstration</p>
 
-<p class="cover-version">Version 1.3 — 11 décembre 2026<br/>Statut : relue et validée par l'équipe DEV, soumise à l'enseignant</p>
+<p class="cover-version">Version 1.4 — 11 décembre 2026<br/>Statut : relue et validée par l'équipe DEV, soumise à l'enseignant</p>
 
 <p class="cover-team"><strong>Rédaction :</strong> Sulayman Canteau, Product Owner<br/><strong>Équipe DEV :</strong> Sulayman Canteau, Lucas Molendi, Primaël Adjovi, Esther Kodo, Paul Desplanques<br/><strong>Équipe SRC (serveurs et réseau) :</strong> Yanick Mbaihingabe, Camelia Djenid, Mohamed Elemin, Mathis Tomassini</p>
 
@@ -26,7 +26,7 @@
 | Référence | DTAC-PT-V1 |
 | Projet | Projet d'étude B3 Développeur Web — Sup de Vinci Nantes (2026-2027) |
 | Produit | Plateforme de trading construite sur MetaTrader 5 : trading, copy trading, analyse de compte, bots de trading. Nom de travail utilisé dans les maquettes : *Lumen Trade* (nom et logo inventés) |
-| Version | 1.3 |
+| Version | 1.4 |
 | Date | 11/12/2026 |
 | Statut | Relue et validée par l'équipe DEV ; soumise à l'enseignant dans la pull request n°2 |
 | Rédaction | Sulayman Canteau (Product Owner), avec les contributions de l'équipe DEV (voir le suivi des contributions) |
@@ -70,6 +70,7 @@
 | 1.1 | 11/12/2026 | Sulayman Canteau | Partie introductive complète : page de garde, fiche du document, diffusion et validation, sommaire détaillé, contexte, organisation et objectifs mesurables, périmètre inclus et exclu, hypothèses, glossaire métier, technique et des sigles, documents de référence et normes |
 | 1.2 | 11/12/2026 | Équipe DEV | Pont MT5 écrit en Rust au lieu de C# / .NET 8 (décision de l'équipe) : choix technologiques, décision D3, composants, déploiement, tests, conventions et installation mis à jour ; point ouvert 13 ajouté ; logo de Sup de Vinci sur la page de garde |
 | 1.3 | 11/12/2026 | Sulayman Canteau, Paul Desplanques | Suite aux retours sur le projet : authentification du WebSocket par le premier message (plus de jeton dans l'URL, fermeture `4401` à l'expiration), compteurs de la limite de débit partagés dans Redis, journaux techniques et journal d'audit distingués (5.4), liens directs vers les séquences S3 et S4 |
+| 1.4 | 11/12/2026 | Sulayman Canteau, Paul Desplanques | Relecture de Paul : version PDF autonome (diagrammes, dictionnaire, script SQL, routes de l'API et adresses en ligne reproduits en annexes A à K, liens du texte vers ces annexes), maquettes placées sans pages à moitié vides, encadré de la section 7.5 corrigé |
 
 ## Suivi des contributions
 
@@ -1375,7 +1376,6 @@ Règles Git : branche `main` protégée, une branche par ticket Jira, pull reque
 
 ### 7.5 Installation et mise à jour
 
-> [!NOTE]
 > **En attente — création du monorepo (ticket KAN-10).** Les commandes ci-dessous décrivent la procédure cible ; elles seront vérifiées et mises à jour dès que le dépôt de code existe.
 
 **Prérequis** : Git, Docker Desktop (ou Docker Engine + Compose), Node.js LTS, chaîne Rust stable (`rustup`) pour travailler sur le pont, avec les outils de build C++ de Visual Studio pour la couche API Manager sous Windows.
@@ -1446,6 +1446,8 @@ Criticité = probabilité × impact : **Élevée** à traiter en priorité, **Mo
 ---
 
 ## 9. Annexes
+
+Dans la version PDF de ce dossier (`DTAC.pdf`), toutes les annexes ci-dessous sont reproduites en entier (annexes A à K) pour une lecture hors ligne, et les liens du texte renvoient vers elles. Les adresses en ligne (dépôt GitHub, Figma, Jira) sont regroupées dans l'annexe K.
 
 | Annexe | Fichier |
 | --- | --- |
