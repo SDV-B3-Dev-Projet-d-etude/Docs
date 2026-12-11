@@ -1,8 +1,8 @@
 -- =====================================================================
 -- Plateforme de trading — script de création de la base (PostgreSQL 16)
 -- Source du MLD (diagrammes/11-mld.md) et du dictionnaire de données.
--- Version indicative : les migrations définitives seront générées par
--- l'ORM retenu. 1re partie : 14 tables de la V1 démo. 2e partie : 7 tables
+-- Référence pour les migrations TypeORM (ORM retenu le 11/12/2026).
+-- 1re partie : 14 tables de la V1 démo. 2e partie : 7 tables
 -- «complet», ajoutées par migration sans modifier celles de la V1.
 -- Convention : noms en anglais, snake_case, comme l'OpenAPI et le code.
 -- Montants en NUMERIC (jamais de flottant), dates en TIMESTAMPTZ (UTC).

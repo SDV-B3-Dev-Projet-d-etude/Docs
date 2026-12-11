@@ -5,7 +5,7 @@
 | Projet | Projet d'étude B3 Développeur Web — Sup de Vinci Nantes (2026-2027) |
 | Produit | Plateforme de trading construite sur MetaTrader 5 : copy trading, analyse de compte, bots de trading |
 | Document | Dossier technique d'architecture et de conception (DTAC) |
-| Version | 0.8 — brouillon soumis à validation (pull request) |
+| Version | 1.0 — version relue par l'équipe DEV, soumise à l'enseignant (pull request n°2) |
 | Date | 11/12/2026 |
 | Rédaction | Sulayman Canteau (Product Owner) |
 | Équipe DEV | Sulayman Canteau, Lucas Molendi, Primaël Adjovi, Esther Kodo, Paul Desplanques |
@@ -24,20 +24,21 @@
 | 0.6 | 11/12/2026 | Sulayman Canteau, Lucas Molendi | Relecture de Lucas : nommage en anglais partout (classes, séquences, MCD, MLD, SQL), `name` et `status` des comptes, historique des mandats (0..*, un seul actif), idempotence et SL/TP dans le MLD, lien commission–transaction, types PostgreSQL dans le MLD, `stop` / `stopBySystem` uniformisés, double validation d'un retrait détaillée, `modifyPosition` renvoie `OrderResult` ; OpenAPI 1.1.1 de Paul |
 | 0.7 | 11/12/2026 | Sulayman Canteau | Maquettes Figma des 5 écrans clés (section 3.5, dossier `maquettes/`) |
 | 0.8 | 11/12/2026 | Sulayman Canteau | Cas détaillés validés par Esther Kodo et Primaël Adjovi ; routes de dépôt et de retrait signalées comme hors OpenAPI V1 |
+| 1.0 | 11/12/2026 | Équipe DEV | Version relue et validée par l'équipe : ORM TypeORM, navigateur Chrome, profil fournisseur publié seulement avec des statistiques, matrice des risques validée par Lucas Molendi, maquettes validées |
 
 ## Suivi des contributions
 
-Ce dossier est rédigé pendant que l'équipe termine ses parties. Les parties encore attendues sont signalées dans le texte par un encadré **En attente**.
+Toutes les parties sont rédigées et relues par l'équipe DEV. Seule la procédure d'installation (7.5) attend la création du dépôt de code ; les points qui dépendent de l'équipe SRC sont listés en 8.2.
 
 | Partie | Responsable | État |
 | --- | --- | --- |
 | [3.2 Cas d'utilisation détaillés](#32-cas-dutilisation-détaillés) | Primaël Adjovi, Esther Kodo | Intégré et validé : 6 fiches relues et validées par leurs auteurs |
 | [3.3 Diagrammes de séquence](#33-diagrammes-de-séquence) | Lucas Molendi | Relus par Lucas ; ses corrections sont intégrées (v0.6) |
-| [3.5 Écrans et maquettes](#35-écrans-et-maquettes) | Sulayman Canteau | Intégré : 5 maquettes Figma, à relire par l'équipe |
+| [3.5 Écrans et maquettes](#35-écrans-et-maquettes) | Sulayman Canteau | Intégré et validé : 5 maquettes Figma |
 | [4.5 API REST et temps réel](#45-api-rest-et-temps-réel) | Paul Desplanques | Intégré (OpenAPI 1.1.1) |
 | [5.1 Diagramme de déploiement](#51-diagramme-de-déploiement) | Paul Desplanques | Intégré |
-| [8.1 Matrice des risques du projet](#81-matrice-des-risques-du-projet) | Lucas Molendi | Intégré ; reformulation à valider par Lucas |
-| Toutes les autres parties | Sulayman Canteau | Rédigé, à relire par l'équipe |
+| [8.1 Matrice des risques du projet](#81-matrice-des-risques-du-projet) | Lucas Molendi | Intégré et validé par Lucas Molendi |
+| Toutes les autres parties | Sulayman Canteau | Rédigé et relu par l'équipe |
 
 ## Sommaire
 
@@ -173,7 +174,7 @@ Les exigences détaillées sont dans le [cahier des charges de développement](c
 | RGPD | Minimal : seul l'e-mail est collecté, mots de passe chez Keycloak, suppression du compte sur demande | Section 6.4 |
 | Accessibilité | Contraste AA, ticket d'ordre utilisable au clavier, gains et pertes signalés par + et − et pas seulement par la couleur | Audit axe / Lighthouse en recette |
 | Responsive | Écrans de 360 px (mobile) à 1440 px (bureau), thème sombre | Tests Playwright sur 2 tailles d'écran |
-| Compatibilité | Proposition DEV, à valider : deux dernières versions de Chrome, Edge, Firefox et Safari | Tests Playwright (Chromium, Firefox, WebKit) |
+| Compatibilité | Google Chrome, deux dernières versions, sur ordinateur et sur mobile (décision de l'équipe) | Tests Playwright avec Chromium |
 | Observabilité | `/health` et `/metrics` sur chaque service, journaux JSON centralisés 30 jours, alerte en moins de 2 min | Supervision SRC |
 | Sauvegarde | Base sauvegardée chaque nuit, restauration démontrée | Démonstration de restauration (SRC) |
 | Information | Mention « Plateforme de démonstration — projet étudiant — aucun argent réel » sur chaque page, nom et logo inventés | Recette |
@@ -478,7 +479,7 @@ Six fiches décrivent les cas principaux, au même format : acteurs, préconditi
 | 4a | Le compte sélectionné n'appartient pas à l'utilisateur | Le système refuse la sélection. |
 | 6a | L'activation du rôle fournisseur échoue | Le système affiche un message d'erreur et ne poursuit pas la publication. |
 | 7a | La description de la stratégie n'est pas renseignée | Le système demande au fournisseur de compléter la description. |
-| 8a | Le compte n'a encore aucune position clôturée | Le profil est publié avec la mention « pas encore de statistiques ». |
+| 8a | Le compte n'a encore aucune position clôturée | Le système refuse la publication et explique qu'il faut au moins une position clôturée pour avoir des statistiques. |
 | 9a | Le compte est piloté par un bot | Le profil porte un badge « bot » (BOT-05). |
 | 9b | «complet» Compte réel | Le fournisseur définit son taux de commission (CPY-04). |
 | 10a | Le fournisseur annule la publication | Le système abandonne l'opération et conserve le profil non publié. |
@@ -503,6 +504,7 @@ Six fiches décrivent les cas principaux, au même format : acteurs, préconditi
 | RG6 – CPY-01 | Un compte a au plus un profil de fournisseur ; le fournisseur garde tous les droits du trader. |
 | RG7 – CPY-06 | En V1 démo, la commission est calculée et affichée, mais jamais versée. |
 | RG8 – CPY-05 | Seul le copieur arrête sa copie ; le fournisseur ne peut arrêter toutes ses copies qu'en retirant son profil. |
+| RG9 – CPY-01 | Un profil n'est publié que si le compte a des statistiques (au moins une position clôturée) : le catalogue n'affiche jamais de profil vide. |
 
 #### 3.2.6 Suspendre un compte, une copie ou un bot
 
@@ -871,12 +873,12 @@ PostgreSQL 16 stocke les utilisateurs, comptes, copies, bots, statistiques et un
 | [MCD (Merise)](diagrammes/17-mcd.md) | Entités, propriétés, associations et cardinalités Merise |
 | [MLD](diagrammes/11-mld.md) | Tables, clés primaires et étrangères |
 | [Dictionnaire de données](annexes/dictionnaire-de-donnees.md) | Chaque colonne : type, contraintes, description |
-| [Script SQL](annexes/schema.sql) | Création des 21 tables sur PostgreSQL 16, testée ; version indicative en attendant les migrations de l'ORM |
+| [Script SQL](annexes/schema.sql) | Création des 21 tables sur PostgreSQL 16, testée ; référence pour écrire les migrations TypeORM |
 
 Règles de données :
 
 - Montants en `NUMERIC` (jamais de nombre à virgule flottante), dates en `TIMESTAMPTZ` en UTC.
-- Migrations versionnées dans le dépôt, appliquées automatiquement au déploiement (ORM à choisir : voir les [points ouverts](#82-points-ouverts)).
+- Migrations TypeORM versionnées dans le dépôt, appliquées automatiquement au déploiement ; une entité TypeORM par table, nommée comme la classe du diagramme.
 - `audit_log` : ajout seul, un trigger refuse toute modification ; conservé 30 jours en démo, 5 ans en produit complet (DEV-REG-02).
 - Identifiants MT5 : seul le login est stocké ; les mots de passe trader et investisseur sont affichés une seule fois (DEV-CPT-01).
 - Idempotence en base : une réplication est unique par copie et par ticket source (`copy_executions`) ; les ordres, réplications et journaux de bot portent leur `idempotency_key`.
@@ -897,9 +899,9 @@ Règles de données :
 | Identité | Keycloak | OIDC, PKCE, TOTP et rôles standard ; aucun mot de passe chez nous | Authentification maison (risquée), Auth0 (payant, données hors de l'école) |
 | Conteneurs | Docker + Docker Compose | Même environnement du poste au serveur, simple à livrer à l'équipe SRC | Kubernetes (gardé pour le produit complet) |
 | Intégration continue | GitHub Actions | Le code est sur GitHub, gratuit pour le projet | GitLab CI (autre plateforme) |
-| Tests | Vitest, xUnit, Testcontainers, Playwright, k6 | Rapides, gratuits, couvrent unitaire, intégration, bout en bout et charge | Jest (plus lent), Cypress (un seul moteur de navigateur), JMeter (plus lourd) |
+| Tests | Vitest, xUnit, Testcontainers, Playwright, k6 | Rapides, gratuits, couvrent unitaire, intégration, bout en bout et charge | Jest (plus lent), Cypress (moins adapté aux tests de charge et au WebSocket), JMeter (plus lourd) |
 | Diagrammes | Mermaid dans le dépôt | Versionnés avec le code, relus en pull request, affichés par GitHub | Visual Paradigm ou draw.io (fichiers binaires difficiles à relire) |
-| ORM | À choisir : Prisma ou TypeORM | Voir les [points ouverts](#82-points-ouverts) | — |
+| ORM | TypeORM | Intégration officielle à NestJS (`@nestjs/typeorm`), entités écrites en classes TypeScript proches du diagramme de classes, migrations versionnées | Prisma (schéma dans un langage à part, moins proche du modèle objet), Sequelize (typage TypeScript plus faible) |
 
 ### 4.9 Décisions d'architecture
 
@@ -1159,7 +1161,7 @@ npm run dev
 
 ### 8.1 Matrice des risques du projet
 
-Matrice rédigée par Lucas Molendi, mise en forme pour ce dossier. Les risques R08 à R10 ont été ajoutés à la rédaction et sont à valider par l'équipe.
+Matrice rédigée par Lucas Molendi et mise en forme pour ce dossier ; reformulation validée par Lucas. Les risques R08 à R10 ont été ajoutés à la rédaction et validés par l'équipe.
 
 Criticité = probabilité × impact : **Élevée** à traiter en priorité, **Moyenne** à surveiller à chaque sprint, **Faible** à accepter.
 
@@ -1184,13 +1186,13 @@ Criticité = probabilité × impact : **Élevée** à traiter en priorité, **Mo
 | 2 | Flux DMZ → Applications : le cahier réseau ouvre 443 et 8080, le cahier dev fait passer la passerelle en HTTP sur 3000 | Équipe SRC | Configuration de Nginx et du pare-feu |
 | 3 | Accès des traders au serveur MT5 avec leur propre terminal (identifiants affichés par DEV-CPT-01) | Équipe SRC | Le serveur MT5 devrait alors être joignable depuis Internet, au-delà de 80 et 443 |
 | 4 | Ports 3001 à 3005 attribués aux services | Équipe SRC | Matrice des flux, docker-compose |
-| 5 | ORM : Prisma ou TypeORM | Équipe DEV | Migrations |
+| 5 | ~~ORM : Prisma ou TypeORM~~ **Tranché le 11/12/2026** : TypeORM | Équipe DEV | — |
 | 6 | Exécution des bots : service maison (choix de ce dossier) ou Expert Advisors | Équipe SRC | Hébergement des terminaux MT5 |
 | 7 | «complet» Seuil de validation des retraits, prestataires KYC et paiement | Équipe produit | S6, service Conformité et paiements |
 | 8 | Un seul hôte applicatif : si la VM s'arrête, les 2 instances de chaque service tombent ensemble | Équipe SRC | Un deuxième hôte applicatif est nécessaire pour réussir le test de panne des critères d'acceptation |
 | 9 | ~~Colonnes nom et statut des comptes de trading, présentes dans l'OpenAPI mais pas dans le MLD ni le diagramme de classes~~ **Tranché le 11/12/2026** : `name` et `status` ajoutés au diagramme de classes, au MLD et au SQL | Équipe DEV | — |
 | 10 | ~~Langue du code~~ **Tranché le 11/12/2026** : tout en anglais (classes, séquences, MCD, MLD, SQL, code), documentation en français | Équipe DEV | — |
-| 11 | Navigateurs pris en charge (proposition : deux dernières versions de Chrome, Edge, Firefox, Safari) | Équipe DEV, Product Owner | Tests Playwright, recette |
+| 11 | ~~Navigateurs pris en charge~~ **Tranché le 11/12/2026** : Google Chrome uniquement (deux dernières versions) | Équipe DEV | — |
 | 12 | ~~Outil et responsable des maquettes~~ **Tranché le 11/12/2026** : Figma, maquettes des 5 écrans clés faites par Sulayman Canteau | Équipe DEV | — |
 
 ---
